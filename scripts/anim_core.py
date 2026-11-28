@@ -12,8 +12,10 @@ import pathlib
 from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BG, CARD, LINE, TEXT, MUTED = "#0D1117", "#161B22", "#30363D", "#E6EDF3", "#9DA7B3"
-COLORS = {"teal": "#2DD4BF", "blue": "#6EA8FE", "amber": "#F5B042", "pink": "#F472B6"}
+# The palette is mernstackdev.com's. The colour NAMES are kept (specs say "teal" or "pink"), only what they look like
+# changed: "teal" is now the brand rose and "pink" is violet, so the two stay easy to tell apart.
+BG, CARD, LINE, TEXT, MUTED = "#0A0E1C", "#141A2E", "#283153", "#EEF1FA", "#A9B1CB"
+COLORS = {"teal": "#FF6F86", "blue": "#6EA8FE", "amber": "#F5B042", "pink": "#A78BFA"}
 FONT = "-apple-system,Segoe UI,Helvetica,Arial,sans-serif"
 MONO = "SFMono-Regular,Menlo,Consolas,monospace"
 SLOT = 2.4          # seconds per step (pipelines and loops)

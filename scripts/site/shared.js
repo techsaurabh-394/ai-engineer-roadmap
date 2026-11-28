@@ -75,10 +75,16 @@
   }
 
   // ---------------------------------------------------------------- theme
-  var THEME_KEY = 'aier-theme', ORDER = ['auto', 'light', 'dark'];
+  var THEME_KEY = 'aier-theme', ORDER = ['light', 'dark', 'auto'];
   var THEME_LABEL = { auto: 'Theme: auto (follows your device)', light: 'Theme: light', dark: 'Theme: dark' };
   var THEME_ICON = { auto: 'auto', light: 'sun', dark: 'moon' };
-  function themePref() { var t = store.get(THEME_KEY, 'auto'); return ORDER.indexOf(t) === -1 ? 'auto' : t; }
+  // Light unless the visitor chose otherwise, here or on mernstackdev.com ("msd-theme", same domain).
+  function themePref() {
+    var t = store.get(THEME_KEY, null), m = null;
+    if (ORDER.indexOf(t) !== -1) return t;
+    try { m = root.localStorage.getItem('msd-theme'); } catch (e) { /* private mode */ }
+    return m === 'dark' ? 'dark' : 'light';
+  }
   function isDark() {
     var t = themePref();
     if (t === 'auto') return !!(root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -86,7 +92,7 @@
   }
   function applyTheme() {
     var t = themePref(), el = doc.documentElement;
-    if (t === 'auto') el.removeAttribute('data-theme'); else el.setAttribute('data-theme', t);
+    el.setAttribute('data-theme', t);   // "auto" lets the stylesheets follow the device
     var btn = doc.getElementById('theme');
     if (btn) { clear(btn).appendChild(icon(THEME_ICON[t])); btn.setAttribute('aria-label', THEME_LABEL[t] + '. Click to change.'); btn.title = THEME_LABEL[t]; }
     doc.dispatchEvent(new CustomEvent('aier:theme', { detail: { dark: isDark() } }));
@@ -94,7 +100,16 @@
   function initTheme() {
     applyTheme();
     var btn = doc.getElementById('theme');
-    if (btn) btn.addEventListener('click', function () { store.set(THEME_KEY, ORDER[(ORDER.indexOf(themePref()) + 1) % ORDER.length]); applyTheme(); });
+    if (btn && !btn.getAttribute('data-bound')) {
+      btn.setAttribute('data-bound', '1');
+      btn.addEventListener('click', function () {
+        var next = ORDER[(ORDER.indexOf(themePref()) + 1) % ORDER.length];
+        store.set(THEME_KEY, next);
+        // mernstackdev.com (same domain) keeps its choice as plain text under "msd-theme"; keep both in step
+        try { if (next === 'light' || next === 'dark') root.localStorage.setItem('msd-theme', next); } catch (e) { /* private mode */ }
+        applyTheme();
+      });
+    }
     if (root.matchMedia) {
       var mq = root.matchMedia('(prefers-color-scheme: dark)'), fn = function () { if (themePref() === 'auto') applyTheme(); };
       if (mq.addEventListener) mq.addEventListener('change', fn); else if (mq.addListener) mq.addListener(fn);

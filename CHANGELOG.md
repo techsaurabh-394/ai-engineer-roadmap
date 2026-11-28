@@ -5,8 +5,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 
 ## [Unreleased]
 
+### Changed
+
+- **Light by default.** A first visit opens in the light theme, whatever the device's setting, and so do visitors without
+  JavaScript. A visitor who picks dark keeps it (also when they picked it on mernstackdev.com), and "auto" (follow the device) is
+  still one of the toggle's three choices. The toggle now goes light, dark, auto.
+- **New look, matching mernstackdev.com.** Crisp white cards on a cool off-white in light mode and deep navy in dark mode, brand rose as the accent, Bricolage Grotesque headings and JetBrains Mono
+  code, served from `scripts/site/fonts/` (no third-party font request), glass cards, a soft aurora background and calm entrance motion
+  that turns off for visitors who ask for reduced motion. All 141 animations use the same palette (the colour names in the specs are
+  unchanged: "teal" is drawn as the brand rose and "pink" as violet). The theme choice is shared with mernstackdev.com on the same domain.
+- **One shell for every page.** Articles, phase pages, the glossary and the lesson list now have the same top bar and sidebar as the
+  interactive page, with every topic grouped by phase, search with `/`, a mobile menu, progress ticks and bookmark stars.
+- **Mark as complete and Bookmark on every article.** They write to the same browser store as the interactive page, so progress made on
+  either side shows on both.
+- **Redesigned views:** a segmented top navigation (Lessons, Topics, Roadmap, Quiz, Articles), a hero with a grid texture, colour-coded progress tiles,
+  a Roadmap timeline with phase-coloured numbered nodes, segmented filters on the Topics page, a numbered step list on lessons, and articles
+  without the repeated level and time line.
+- **Syllabus map on the home page:** every lesson as one square, by phase, with completed and bookmarked states and a tooltip.
+- New files: `scripts/site/design.css` (the brand layer), `scripts/site/chrome.js` (shell for the static pages), `scripts/site/fonts/`.
+
 ### Added
 
+- **AI On-Call, a game at `/play/`.** You are the on-call AI engineer: read the logs, trace failing requests through the pipeline, stage a
+  fix, replay saved traffic and deploy once every service level is green. Three incidents to start: a guided training drill, a support bot
+  with three hidden causes (oversized chunks, product codes that dense search misses, high temperature) and a research agent that burned
+  the budget (no stop rule, retry storms, prompts that grow every step). Incidents are deterministic simulations in
+  `scripts/site/play/incidents.js` with several valid fixes each; `scripts/test_play.py` checks every one is a fair puzzle. Ten badges with
+  drawn artwork, XP and ranks, a daily streak, a shareable result, a "How to play" panel and tappable commands for phones. Progress is saved
+  in the browser. The game page carries no ads: AdSense policy warns against ads next to game controls. New files: `scripts/build_play.py`, `scripts/site/play/`, `docs/ai-on-call.md`.
 - **Phase 11 · Agent Engineering** (`13-agent-engineering/`, 6 topics): context compaction for long-running agents, sandboxing agent tools, evaluating tool use and trajectories (pass@k versus pass^k), agent-to-agent protocols (A2A), durable runs with idempotency keys, and budgets with loop detection. Six offline standard-library demos with 37 tests, six animations and 18 quiz questions. The roadmap now has 144 topics in 12 phases (Phase 0 to 11), 141 animations, 433 topic interview questions and 158 quiz cards. Every number in the lessons is copied from a demo's real output; the A2A demo is a teaching model of a protocol that is still changing.
 - **Phase 10 · Frontier AI Engineering** (`12-frontier-ai/`, 6 topics): reasoning models and test-time compute, context engineering and prompt caching, speculative decoding, preference tuning (RLHF and DPO), distillation and synthetic data, and evaluating generative models (pass@k, bootstrap intervals, contamination). Six offline standard-library demos with 39 tests, six animations and 18 quiz questions. The roadmap now has 138 topics in 11 phases (Phase 0 to 10), 135 animations, 415 topic interview questions and 140 quiz cards. Every number in the lessons is copied from a demo's real output.
 - **SEO and generative-engine (GEO) pass.** One page per phase (`/learn/phase-N/`) with outcomes and a lesson list, a glossary page marked up as
