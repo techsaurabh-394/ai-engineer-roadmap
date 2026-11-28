@@ -331,21 +331,34 @@ PAGE = """<!doctype html>
 {theme_boot}
 <link rel="stylesheet" href="{root}assets/theme.css?v={version}">
 <style>{css}</style>
+<link rel="preload" href="{root}assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{root}assets/design.css?v={version}">
 {jsonld}{ads}</head><body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="article-top">
-<a class="home" href="{root}"><span class="logo" aria-hidden="true">AI</span>AI Engineer Roadmap</a>
+<header class="topbar">
+<button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">{ic_menu}</button>
+<a class="brand" href="{root}"><span class="logo" aria-hidden="true">AI</span><span><span class="name-long">AI Engineer </span>Roadmap</span></a>
+<nav class="topnav" aria-label="Sections"><a href="{root}">Lessons</a><a href="{root}#topics">Topics</a><a href="{root}#roadmap">Roadmap</a><a href="{root}play/">Play</a><a href="{root}quiz/">Quiz</a><a href="{root}learn/"{cur_learn}>Articles</a></nav>{parent}
 <span class="grow"></span>
-<a href="{root}learn/">All lessons</a>
-<a href="{root}">Interactive</a>
-<a href="{root}quiz/">Quiz</a>
-{parent}<a href="{repo}" rel="noopener">GitHub</a>
+<div class="searchbox">{ic_search}<input id="q" type="search" placeholder="Search {n_topics} topics" aria-label="Search topics" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+<button id="theme" class="icon-btn" type="button" aria-label="Change theme"></button>
+<a class="icon-btn" href="{repo}" rel="noopener"><span class="name-long">GitHub</span><span class="sr-only">repository</span></a>
 </header>
-<main id="main" class="article">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="All topics">
+<div class="mobile-search"><input id="q2" type="search" placeholder="Search {n_topics} topics" aria-label="Search topics" autocomplete="off"></div>
+{sidebar}
+</aside>
+<div class="page-col">
+<main id="main" class="article" data-slug="{slug}" data-lessons="{lessons}">
 {body}
 </main>
 <footer class="article-foot">{foot}</footer>
+</div>
+</div>
+<div class="scrim" hidden></div>
 <script src="{root}assets/shared.js?v={version}" defer></script>
+<script src="{root}assets/chrome.js?v={version}" defer></script>
 </body></html>
 """
 
@@ -369,9 +382,40 @@ def page(**kw) -> str:
         jsonld="".join(jsonld(j) for j in kw.get("ld", [])) if site else "",
         ads=(f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={html.escape(ads)}" '
              'crossorigin="anonymous"></script>\n') if ads and kw.get("allow_ads") else "",
-        parent=f'<a href="{html.escape(parent_url)}">{html.escape(parent_name or "Main site")}</a>\n' if parent_url else "",
+        parent=f'<a class="parent-pill" href="{html.escape(parent_url)}">← {html.escape(parent_name or "Main site")}</a>' if parent_url else "",
         repo=kw["repo"], body=kw["body"], foot=kw.get("foot", ""),
+        ic_menu=ICON_MENU, ic_search=ICON_SEARCH, n_topics=NAV["count"], cur_learn=' aria-current="page"' if kw["path"] == "learn/" else "",
+        sidebar=sidebar_html(kw["root"], kw.get("slug", ""), kw.get("phase", "")), slug=html.escape(kw.get("slug", "")),
+        lessons=html.escape(",".join(kw.get("lessons", []))),
     )
+
+
+# ------------------------------------------------------------------ sidebar shared by every article page
+ICON_MENU = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+ICON_SEARCH = '<svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
+ICON_CHEVRON = '<svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+NAV = {"phases": [], "by_phase": {}, "count": 0}
+
+
+def sidebar_html(root: str, current_slug: str = "", current_phase: str = "") -> str:
+    """Every topic, grouped by phase, in the same markup as the interactive page's sidebar (chrome.js adds ticks and search)."""
+    out = ['<div id="nav">']
+    for p in NAV["phases"]:
+        items = NAV["by_phase"].get(p["id"], [])
+        if not items:
+            continue
+        here = current_phase == p["id"] or any(a["slug"] == current_slug for a in items)
+        lis = []
+        for a in items:
+            cur = ' aria-current="page"' if a["slug"] == current_slug else ""
+            names = html.escape(",".join(l["name"] for l in a["lessons"]))
+            lis.append(f'<li><a href="{root}learn/{a["slug"]}/" data-slug="{a["slug"]}" data-lessons="{names}"{cur}>'
+                       f'<span class="t">{html.escape(a["title"])}</span><span class="m">{a["min"]} min</span></a></li>')
+        out.append(f'<div class="nav-phase" data-phase="{p["id"]}"><button type="button" aria-expanded="{"true" if here else "false"}" aria-controls="snav-{p["id"]}">'
+                   f'<span class="phase-dot"></span><span class="t">Phase {p["n"]}: {html.escape(p["name"])}</span><span class="n" data-total="{len(items)}">{len(items)}</span>'
+                   f'{ICON_CHEVRON}</button><ul class="nav-list" id="snav-{p["id"]}"{"" if here else " hidden"}>{"".join(lis)}</ul></div>')
+    out.append("</div>")
+    return "".join(out)
 
 
 # ------------------------------------------------------------------ build
@@ -416,6 +460,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
                              faq=seo.faq_pairs(md), words=len(seo.plain(md).split()), pub=pub, mod=mod))
 
     by_phase = {}
+    NAV.update(phases=sorted(data["phases"], key=lambda p: p["n"]), by_phase=by_phase, count=len(articles))
     for a in articles:
         by_phase.setdefault(a["phase"], []).append(a)
     by_slug = {a["slug"]: a for a in articles}
@@ -478,6 +523,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(page(
                 title=title_t, og_title=a["title"], desc=desc, path=path, root="../../", body=body, ld=ld, allow_ads=True, foot=foot,
+                slug=a["slug"], lessons=[l["name"] for l in a["lessons"]],
                 extra_head=seo.head_meta(site, path, a["title"], desc, "article", a["pub"], a["mod"], f"Phase {phase['n']}: {phase['name']}"), **common),
                 encoding="utf-8")
 
@@ -508,7 +554,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         ttl = seo.page_title(f"Phase {phase['n']}: {phase['name']} lessons")
         (out / path).mkdir(parents=True, exist_ok=True)
         (out / path / "index.html").write_text(page(
-            title=ttl, og_title=f"Phase {phase['n']}: {phase['name']}", desc=d, path=path, root="../../", body="".join(bits),
+            title=ttl, og_title=f"Phase {phase['n']}: {phase['name']}", desc=d, path=path, root="../../", body="".join(bits), phase=pid,
             ld=seo.hub_ld(site, path, phase, items, repo, parent_name, parent_url, d) if site else [], allow_ads=True, og_type="website", foot=foot,
             extra_head=seo.head_meta(site, path, f"Phase {phase['n']}: {phase['name']}", d, "website"), **common), encoding="utf-8")
 
@@ -556,7 +602,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         extra_head=seo.head_meta(site, "learn/", "All AI engineering lessons", seo.trim(d, 158), "website"), **common), encoding="utf-8")
 
     if site:
-        urls = [("", None, "1.0", "weekly"), ("learn/", None, "0.9", "weekly"), ("quiz/", None, "0.6", "monthly")]
+        urls = [("", None, "1.0", "weekly"), ("learn/", None, "0.9", "weekly"), ("play/", None, "0.8", "weekly"), ("quiz/", None, "0.6", "monthly")]
         urls += [(f"learn/phase-{phase_label(pid, phases)['n']}/", None, "0.8", "weekly") for pid in sorted(by_phase)]
         if gloss_path:
             urls.append((gloss_path, None, "0.7", "monthly"))

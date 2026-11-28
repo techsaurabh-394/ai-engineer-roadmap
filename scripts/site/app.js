@@ -123,8 +123,8 @@
   }
 
   // ---------------------------------------------------------------- diagrams
-  var LIGHT = { '#0d1117': '#ffffff', '#161b22': '#f1f3f1', '#30363d': '#c4cac3', '#e6edf3': '#14181f', '#9da7b3': '#5b6470',
-    '#2dd4bf': '#0f766e', '#6ea8fe': '#2a78d6', '#f5b042': '#b86e00', '#f472b6': '#c2377a' };
+  var LIGHT = { '#0a0e1c': '#ffffff', '#141a2e': '#eef1f8', '#283153': '#c9d1e2', '#eef1fa': '#121829', '#a9b1cb': '#55607a',
+    '#ff6f86': '#bd3a4d', '#6ea8fe': '#2a78d6', '#f5b042': '#b86e00', '#a78bfa': '#6d3bf5' };
   function recolor(svgText) {
     if (ui.isDark()) return svgText;
     return svgText.replace(/#[0-9a-fA-F]{6}\b/g, function (c) { return LIGHT[c.toLowerCase()] || c; });
@@ -504,6 +504,39 @@
           } } }, icon('redo', 'sm'), 'Reset my progress')));
     return box;
   }
+  // ---------------------------------------------------------------- syllabus map: every lesson as one square, by phase
+  function syllabusMap() {
+    var i = 0;
+    var rows = D.phases.map(function (p) {
+      var items = LESSONS.filter(function (l) { return l.phase === p.id; });
+      if (!items.length) return null;
+      var done = items.filter(function (l) { return isDone(l.name); }).length;
+      return h('div.smap-row', { dataset: { phase: p.id } },
+        h('div.smap-label', h('span.phase-dot'), h('span.t', 'Phase ' + p.n + ': ' + p.name), h('span.n', done + '/' + items.length)),
+        h('div.smap-cells', items.map(function (l) {
+          var cls = 'a.scell' + (isDone(l.name) ? '.is-done' : '') + (progress.marks[l.name] ? '.is-marked' : '');
+          var c = h(cls, { href: '#' + l.name, style: { '--i': String(i++) }, dataset: { t: l.title, d: level(l) + ' · ' + minutes(l) + ' min · ' + (isDone(l.name) ? 'Completed' : 'Ready to study') } },
+            h('span.sr-only', l.title + (isDone(l.name) ? ' (completed)' : '')));
+          c.addEventListener('pointerenter', function () { tipShow(c); }); c.addEventListener('pointerleave', tipHide);
+          c.addEventListener('focus', function () { tipShow(c); }); c.addEventListener('blur', tipHide);
+          return c;
+        })));
+    }).filter(Boolean);
+    return h('section.block.smap-block', { 'aria-labelledby': 'smap-h' },
+      h('div.section-head', h('div', h('h2', { id: 'smap-h' }, 'Syllabus map'), h('p', LESSONS.length + ' lessons. Each square is one lesson; open it to play and read.')),
+        h('ul.smap-legend', { 'aria-label': 'Legend' }, h('li', h('i.scell'), 'Ready'), h('li', h('i.scell.is-done'), 'Completed'), h('li', h('i.scell.is-marked'), 'Bookmarked'))),
+      h('div.card.smap', rows));
+  }
+  var tip = null;
+  function tipShow(c) {
+    if (!tip) { tip = h('div.stip', { role: 'tooltip' }); doc.body.appendChild(tip); root.addEventListener('scroll', tipHide, { passive: true }); }
+    ui.clear(tip); tip.appendChild(h('b', c.dataset.t)); tip.appendChild(h('span', c.dataset.d));
+    var r = c.getBoundingClientRect(), w = tip.offsetWidth, x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), root.innerWidth - w - 8), y = r.top - tip.offsetHeight - 10;
+    if (y < 8) y = r.bottom + 10;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on');
+  }
+  function tipHide() { if (tip) tip.classList.remove('on'); }
+
   function renderHome() {
     teardown(); cur = null;
     var main = ui.clear($('#main'));
@@ -529,6 +562,7 @@
     }
 
     main.appendChild(dashboard());
+    main.appendChild(syllabusMap());
 
     if (labs.length) {
       main.appendChild(h('div.section-head', h('h2', 'Hands-on labs'), h('p', 'Change an input and watch the numbers move.')));

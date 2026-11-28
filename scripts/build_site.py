@@ -32,11 +32,14 @@ OUT = ROOT / "_site"
 SRC = pathlib.Path(__file__).resolve().parent / "site"
 REPO = site_data.REPO
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
-           "fill='%230F766E'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' font-family='sans-serif' font-weight='700' "
+           "fill='%23cb4154'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' font-family='sans-serif' font-weight='700' "
            "fill='%23fff'%3EAI%3C/text%3E%3C/svg%3E")
 # Runs before first paint so a saved Light/Dark choice does not flash the other theme.
-THEME_BOOT = ("<script>try{var t=JSON.parse(localStorage.getItem('aier-theme'));"
-              "if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>")
+# Light unless the visitor chose otherwise: "aier-theme" here, or "msd-theme" on mernstackdev.com (same domain).
+# "auto" (follow the device) is still one of the toggle's choices.
+THEME_BOOT = ("<script>document.documentElement.classList.add('js');var t='light';try{var s=JSON.parse(localStorage.getItem('aier-theme'));"
+              "if(s==='light'||s==='dark'||s==='auto'){t=s}else if(localStorage.getItem('msd-theme')==='dark'){t='dark'}}catch(e){}"
+              "document.documentElement.setAttribute('data-theme',t)</script>")
 IC_MENU = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
 IC_SEARCH = '<svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>'
 
@@ -52,12 +55,14 @@ PAGE = r"""<!doctype html>
 __THEME_BOOT__
 <link rel="stylesheet" href="assets/theme.css?v=__V__">
 <link rel="stylesheet" href="assets/reading.css?v=__V__">
+<link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/design.css?v=__V__">
 </head><body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
 <button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">__IC_MENU__</button>
 <a class="brand" href="#"><span class="logo" aria-hidden="true">AI</span><span><span class="name-long">AI Engineer </span>Roadmap</span></a>
-<nav class="topnav" aria-label="Sections"><a href="#" data-nav="lessons" aria-current="page">Lessons</a><a href="#topics" data-nav="topics">All topics</a><a href="#roadmap" data-nav="roadmap">Roadmap</a><a href="learn/">Articles</a><a href="quiz/">Quiz</a><a href="__REPO__/blob/main/README.md#start-in-5-minutes">Start here</a></nav>
+<nav class="topnav" aria-label="Sections"><a href="#" data-nav="lessons" aria-current="page">Lessons</a><a href="#topics" data-nav="topics">Topics</a><a href="#roadmap" data-nav="roadmap">Roadmap</a><a href="learn/">Articles</a><a href="play/">Play</a><a href="quiz/">Quiz</a></nav>
 <span class="grow"></span>
 <div class="searchbox">__IC_SEARCH__<input id="q" type="search" placeholder="Search __COUNT__ lessons" aria-label="Search lessons" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
 <button id="palette-btn" class="icon-btn" type="button" aria-label="Quick search (Ctrl or Cmd plus K)" title="Quick search (Ctrl/Cmd+K)">__IC_SEARCH__<kbd aria-hidden="true" class="only-wide">Ctrl K</kbd></button>
@@ -194,7 +199,7 @@ def asset_files() -> list:
 def copy_assets(out: pathlib.Path) -> str:
     """Copy scripts/site/ into out/assets/ and return a short content hash for cache busting."""
     digest = hashlib.sha256()
-    for src in asset_files() + [SRC / "app.js", SRC / "quiz.js", SRC / "quiz.css", SRC / "reading.css"]:
+    for src in asset_files() + [SRC / "app.js", SRC / "quiz.js", SRC / "quiz.css", SRC / "reading.css", SRC / "design.css", SRC / "chrome.js"] + sorted((SRC / "fonts").glob("*.woff2")):
         if not src.exists():
             continue
         dst = out / "assets" / src.relative_to(SRC)
@@ -237,6 +242,8 @@ def main():
     (OUT / ".nojekyll").write_text("")
     print(f"site: {len(data['lessons'])} lessons, {len(data['labs']['meta'])} labs, {len(data['demos'])} demo outputs, {n_frag} full lesson texts -> {OUT}")
     build_quiz.write_page(OUT, data, version)
+    import build_play  # /play/: AI On-Call, the incident game
+    build_play.write(OUT, version, REPO, FAVICON, THEME_BOOT)
     import build_pages  # static, indexable article per topic + sitemap.xml + robots.txt when SITE_URL is set
     n = build_pages.write(OUT, data, version, FAVICON, THEME_BOOT)
     crawl = []
