@@ -660,3 +660,92 @@ def test_block_demo_printout_is_reproduced():
     py_with_res = lb.depth_experiment(50, residual=True)
     assert [round(got[2]["ok"][i], 1) for i in (0, 9, 49)] == [round(py_with_res[i], 1) for i in (0, 9, 49)]
     assert got[4]["ok"] == lb.param_counts(4096)
+
+
+# --------------------------------------------------------------- agent memory lab (agent_memory.py)
+def test_short_term_memory_window_matches_python():
+    am = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_memory.py")
+    cases, want = [], []
+    for max_msgs in (1, 2, 4, 10):
+        msgs = [["user", "message " + str(i)] for i in range(7)]
+        cases.append(["stm_window", max_msgs, msgs])
+        stm = am.ShortTermMemory(max_messages=max_msgs)
+        for role, content in msgs:
+            stm.add(role, content)
+        want.append([[m["role"], m["content"]] for m in stm.messages()])
+    check(cases, want, exact=True)
+
+
+def test_long_term_memory_search_matches_python():
+    am = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_memory.py")
+    texts = ["Paris is the capital of France", "The deploy script lives in scripts deploy",
+             "Deploy on Fridays is forbidden", "Staging database password rotates every 30 days"]
+    queries = ["how to deploy the script", "bananas", "deploy", "capital city of France", ""]
+    cases, want = [], []
+    for q in queries:
+        for k in (1, 2, 10):
+            cases.append(["ltm_search", texts, q, k])
+            ltm = am.LongTermMemory()
+            for t in texts:
+                ltm.save(t)
+            want.append(ltm.search(q, k=k))
+    check(cases, want, exact=True)
+
+
+def test_episodic_memory_recall_and_failures_match_python():
+    am = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_memory.py")
+    episodes = [
+        ["deploy staging", ["deploy"], "failure", "migrate first"],
+        ["write report", ["draft"], "success", ""],
+        ["deploy staging", ["migrate", "deploy"], "success", ""],
+        ["deploy production", ["migrate", "deploy", "verify"], "success", ""],
+    ]
+    queries = ["deploy to staging", "unrelated thing", "deploy", "report writing"]
+    cases, want = [], []
+    for q in queries:
+        for k in (1, 2, 10):
+            cases.append(["episodic_recall", episodes, q, k])
+            epi = am.EpisodicMemory()
+            for task, actions, outcome, lesson in episodes:
+                epi.record(task, actions, outcome, lesson)
+            recalled = epi.recall(q, k=k)
+            want.append([[e["t"], e["task"], e["actions"], e["outcome"], e["lesson"]] for e in recalled])
+    cases.append(["episodic_failures", episodes])
+    epi = am.EpisodicMemory()
+    for task, actions, outcome, lesson in episodes:
+        epi.record(task, actions, outcome, lesson)
+    fails = epi.failures()
+    want.append([[e["t"], e["task"], e["actions"], e["outcome"], e["lesson"]] for e in fails])
+    check(cases, want, exact=True)
+
+
+def test_semantic_memory_matches_python():
+    am = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_memory.py")
+    facts = [["User", "city", "Pune"], ["user", "city", "Delhi"], ["USER", "timezone", "IST"]]
+    cases = [["semantic_about", facts, "user"], ["semantic_about", facts, "USER"], ["semantic_about", facts, "nobody"]]
+    sem = am.SemanticMemory()
+    for subj, rel, val in facts:
+        sem.set(subj, rel, val)
+    want = [sem.about("user"), sem.about("USER"), sem.about("nobody")]
+    check(cases, want, exact=True)
+
+
+def test_build_context_matches_python():
+    am = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_memory.py")
+    stm_max, stm_msgs = 2, [["user", "hi"]]
+    ltm_texts = ["invoice numbers start with INV"]
+    sem_facts = [["user", "name", "Asha"]]
+    question = "what do invoice numbers look like"
+    got = js([["build_context_mem", stm_max, stm_msgs, ltm_texts, sem_facts, question, "user"]])
+    assert "ok" in got[0], got[0]
+    stm = am.ShortTermMemory(stm_max)
+    for role, content in stm_msgs:
+        stm.add(role, content)
+    ltm = am.LongTermMemory()
+    for t in ltm_texts:
+        ltm.save(t)
+    sem = am.SemanticMemory()
+    for subj, rel, val in sem_facts:
+        sem.set(subj, rel, val)
+    want = am.build_context(question, stm, ltm, sem)
+    assert got[0]["ok"] == want

@@ -60,6 +60,9 @@ LAB_META = {
     "block": dict(title="Transformer block lab", phase="03", verb="Sliders",
                  blurb="Normalise your own numbers with LayerNorm and RMSNorm, watch a signal vanish or survive through a stack of layers, and see where a block's parameters really live.",
                  lessons=["23-inside-a-transformer-block"]),
+    "memory": dict(title="Agent memory lab", phase="04", verb="Try it",
+                   blurb="Four kinds of agent memory side by side: a sliding window, keyword search over notes, a log of past episodes, and stable facts by key.",
+                   lessons=["07-memory", "08-short-term-memory", "09-long-term-memory", "10-semantic-memory", "11-episodic-memory"]),
 }
 
 
@@ -123,6 +126,7 @@ def labs() -> dict:
         "tokenizer": {"CORPUS": tk.CORPUS, "SAMPLE_WORDS": tk.SAMPLE_WORDS, "merges": [list(p) for p in tk_merges],
                       "vocab": tk.build_vocab(tk_merges), "END": tk.END, "src": "01-rag-foundations/code/rag_tokenizer.py"},
         "block": {"src": "03-llm-concepts/code/llm_block.py"},
+        "memory": {"src": "04-agentic-ai/code/agent_memory.py"},
     }
 
 
