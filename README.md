@@ -128,6 +128,10 @@ Every phase works with Python. The scripts in each `code/` folder use only the s
 | 5 Frameworks | Python only, offline (from-scratch versions) | `langchain`, `langgraph`, `llama-index`, `dspy`, OpenAI Agents SDK, and API keys for hosted models |
 | 6 MCP | Python toy, offline. TypeScript server: **Node.js 18+** (CI uses 22), `npm ci`, `npm run build` | the `mcp` Python package for the snippets |
 | 7 Production AI | Python only, offline: small in-process stand-ins, **no Docker, Redis or Kubernetes needed** | `fastapi`, `pydantic`, `redis`, `celery`, `mlflow`, and Docker or Kubernetes to run the Dockerfile and YAML for real |
+| 8 Fine-tuning | Python only, offline (toy datasets and made-up numbers, labelled illustrative) | `transformers`, `peft`, `bitsandbytes`, `trl` or `datasets` if you want to run a real fine-tune, plus a GPU for anything beyond a tiny model |
+| 9 Multimodal AI | Python only, offline (toy pixel grids and made-up audio features) | `pillow`, `torch`, `transformers` (for vision/audio models), `openai` or `anthropic` with an API key for hosted vision/audio calls |
+| 10 Frontier AI Engineering | Python only, offline (simulated clocks and made-up acceptance rates) | `anthropic` or `openai` with an API key to test prompt caching and reasoning calls for real; no extra package to read the lessons |
+| 11 Agent Engineering | Python only, offline (simulated agent traces, no real sandbox or network calls) | A real OS-level sandbox (Docker, gVisor, or similar) only if you want to run the sandboxing ideas against real commands, not just the demo |
 
 An API key is never required. `mini_rag.py` and `agent.py` can use Claude when `ANTHROPIC_API_KEY` is set, and fall back to an offline mode otherwise.
 

@@ -31,7 +31,7 @@ Every topic page has the same shape, so use the same routine each time:
 Some topics show code that needs extra packages (for example LangChain or FastAPI). Those snippets are marked with `pip install`. The scripts in `code/` folders never need them. The [what-you'll-need table](../README.md#what-youll-need) lists what each phase uses.
 
 ## 4. At the end of each phase
-- Do the matching part of the [practice questions](practice.md) (Part 2 for Phases 1 and 2, Part 3 for Phase 3, Part 4 for Phases 4 to 6, Part 5 for Phase 7, Part 9 for the newer topics in Phases 2 and 3).
+- Do the matching part of the [practice questions](practice.md) (Part 2 for Phases 1 and 2, Part 3 for Phase 3, Part 4 for Phases 4 to 6, Part 5 for Phase 7, Part 9 for the newer topics in Phases 2 and 3, Part 11 for Phases 8 to 11).
 - Take the checkpoint quiz in the phase README.
 - Look up any term you hesitated on in the [glossary](glossary.md).
 - Update the progress table in the README on your fork.
@@ -41,6 +41,15 @@ After Phase 4, pick one project from [09-projects](../09-projects/README.md) and
 
 ## 6. Interview week
 Use [08-interview-prep](../08-interview-prep/README.md): one file per day for five days, answer out loud, and prepare one example from something you built for every answer.
+
+## 7. Past the core 8 phases: fine-tuning, multimodal, frontier AI, agent engineering
+Phases 8 to 11 are each a self-contained week (see [Learning paths, Path C](learning-paths.md#path-c-the-full-roadmap-in-12-weeks), weeks 8-11). They assume you already know Phases 1, 3 and 4. A good order:
+- **Phase 8 (Fine-tuning)** after Phase 3, since it goes deeper into the fine-tuning topic you already saw there.
+- **Phase 9 (Multimodal AI)** any time after Phase 1 — it reuses RAG and embeddings ideas, applied to images and audio.
+- **Phase 10 (Frontier AI Engineering)** after Phase 3, for the ideas behind the newest model releases (reasoning, speculative decoding, RLHF/DPO).
+- **Phase 11 (Agent Engineering)** after Phase 4 — it is the production-grade version of the agent patterns you built there (budgets, sandboxing, durable runs, agent-to-agent protocols).
+
+Each phase has four to six demo scripts in its `code/` folder and a checkpoint quiz in its phase README; run every demo at least once, the same as earlier phases.
 
 ## If you get stuck
 Re-read the analogy, run the demo with a smaller input, then open an issue using the "bug" or "new topic idea" template.
