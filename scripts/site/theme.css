@@ -894,3 +894,17 @@ dl.state { margin: 0; display: grid; gap: var(--s2); } dl.state div { display: f
 .depth-row .track { position: relative; height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
 .depth-row .fill { position: absolute; inset: 1px auto 1px 0; background: var(--accent); border-radius: 0 3px 3px 0; transition: width 200ms var(--ease); }
 .depth-row .pct { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------- graph RAG lab */
+.graph-plane { display: block; width: 100%; max-width: 440px; height: auto; aspect-ratio: 400/260; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r2); }
+.graph-edge { stroke: var(--line-strong); stroke-width: 1.5; }
+.graph-edge.on { stroke: var(--accent); stroke-width: 2.5; }
+.graph-edge-label { font-size: 9px; fill: var(--muted); pointer-events: none; }
+.graph-edge-label.on { fill: var(--accent); font-weight: 700; }
+.graph-node { cursor: pointer; }
+.graph-node circle { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; transition: fill 200ms var(--ease), stroke 200ms var(--ease); }
+.graph-node text { font-size: 10px; fill: var(--text); font-family: var(--mono); pointer-events: none; }
+.graph-node:hover circle, .graph-node:focus-visible circle { stroke: var(--accent); }
+.graph-node.on circle { fill: var(--accent-soft); stroke: var(--accent); }
+.graph-node.start circle { fill: var(--accent); stroke: var(--accent); }
+.graph-node.start text { fill: #fff; }

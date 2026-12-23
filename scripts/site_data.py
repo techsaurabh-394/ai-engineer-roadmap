@@ -63,6 +63,9 @@ LAB_META = {
     "memory": dict(title="Agent memory lab", phase="04", verb="Try it",
                    blurb="Four kinds of agent memory side by side: a sliding window, keyword search over notes, a log of past episodes, and stable facts by key.",
                    lessons=["07-memory", "08-short-term-memory", "09-long-term-memory", "10-semantic-memory", "11-episodic-memory"]),
+    "graphrag": dict(title="Graph RAG lab", phase="02", verb="Click a node",
+                     blurb="Click any entity, follow 1 to 3 hops of links, and watch the exact facts a graph-RAG system would paste into the prompt.",
+                     lessons=["13-knowledge-graph-rag", "14-graphrag"]),
 }
 
 
@@ -100,6 +103,7 @@ def labs() -> dict:
     ch, bm, vm = load(P1 / "rag_chunkers.py"), load(P1 / "rag_bm25.py"), load(P1 / "rag_vector_math.py")
     rp = load(P1 / "rag_pipeline.py")
     tk = load(P1 / "rag_tokenizer.py")
+    gr = load(ROOT / "02-advanced-rag" / "code" / "adv_graph_rag.py")
     att_main = main_globals(P3 / "llm_attention.py")
     vec_main = main_globals(P1 / "rag_vector_math.py")
     e2e_main = main_globals(P3 / "llm_e2e_walkthrough.py")
@@ -127,6 +131,7 @@ def labs() -> dict:
                       "vocab": tk.build_vocab(tk_merges), "END": tk.END, "src": "01-rag-foundations/code/rag_tokenizer.py"},
         "block": {"src": "03-llm-concepts/code/llm_block.py"},
         "memory": {"src": "04-agentic-ai/code/agent_memory.py"},
+        "graphrag": {"TRIPLES": [list(t) for t in gr.TRIPLES], "src": "02-advanced-rag/code/adv_graph_rag.py"},
     }
 
 
