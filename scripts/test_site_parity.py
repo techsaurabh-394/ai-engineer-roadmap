@@ -749,3 +749,75 @@ def test_build_context_matches_python():
         sem.set(subj, rel, val)
     want = am.build_context(question, stm, ltm, sem)
     assert got[0]["ok"] == want
+
+
+# --------------------------------------------------------------- graph RAG lab (adv_graph_rag.py)
+def test_triple_store_entity_linking_matches_python():
+    gr = sd.load(ROOT_CODE / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    triples = [list(t) for t in gr.TRIPLES]
+    questions = [
+        "Who owns billing-service?",
+        "Who manages the team that owns billing-service?",
+        "What hosts postgres-main?",
+        "Tell me about search-service and Discovery Team",
+        "nothing relevant here",
+    ]
+    cases = [["find_entities", q, triples] for q in questions]
+    want = [gr.find_entities(q, gr.TripleStore(gr.TRIPLES)) for q in questions]
+    check(cases, want, exact=True)
+
+
+def test_multi_hop_matches_python_at_every_depth():
+    gr = sd.load(ROOT_CODE / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    triples = [list(t) for t in gr.TRIPLES]
+    starts = ["billing-service", "Priya", "postgres-main", "Lena", "search-service"]
+    cases, want = [], []
+    for start in starts:
+        for max_hops in (0, 1, 2, 3):
+            cases.append(["multi_hop", triples, start, max_hops])
+            want.append([list(t) for t in gr.multi_hop(gr.TripleStore(gr.TRIPLES), start, max_hops)])
+    check(cases, want, exact=True)
+
+
+def test_follow_path_matches_python():
+    gr = sd.load(ROOT_CODE / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    triples = [list(t) for t in gr.TRIPLES]
+    paths = [
+        ("billing-service", ["owned_by"]),
+        ("billing-service", ["owned_by", "managed_by"]),
+        ("billing-service", ["owned_by", "managed_by", "reports_to"]),
+        ("billing-service", ["depends_on", "hosted_in"]),
+        ("search-service", ["owned_by", "managed_by"]),
+        ("billing-service", ["no_such_relation"]),
+    ]
+    cases = [["follow_path", triples, start, rels] for start, rels in paths]
+    want = [gr.follow_path(gr.TripleStore(gr.TRIPLES), start, rels) for start, rels in paths]
+    check(cases, want, exact=True)
+
+
+def test_graph_context_matches_python():
+    gr = sd.load(ROOT_CODE / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    triples = [list(t) for t in gr.TRIPLES]
+    questions = [
+        "Who manages the team that owns billing-service?",
+        "What hosts postgres-main?",
+        "Who manages search-service's team?",
+        "irrelevant question",
+    ]
+    cases, want = [], []
+    for q in questions:
+        for max_hops in (1, 2, 3):
+            cases.append(["graph_context", q, triples, max_hops])
+            want.append(gr.graph_context(q, gr.TripleStore(gr.TRIPLES), max_hops))
+    check(cases, want, exact=True)
+
+
+def test_graph_rag_demo_printout_is_reproduced():
+    gr = sd.load(ROOT_CODE / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    triples = [list(t) for t in gr.TRIPLES]
+    q = "Who manages the team that owns billing-service?"
+    got = js([["find_entities", q, triples], ["follow_path", triples, "billing-service", ["owned_by", "managed_by"]],
+              ["graph_context", q, triples, 2]])
+    assert got[0]["ok"] == gr.find_entities(q, gr.TripleStore(gr.TRIPLES))
+    assert got[1]["ok"] == gr.follow_path(gr.TripleStore(gr.TRIPLES), "billing-service", ["owned_by", "managed_by"])
+    assert got[2]["ok"] == gr.graph_context(q, gr.TripleStore(gr.TRIPLES))

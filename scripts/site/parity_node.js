@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -140,6 +140,11 @@ function run(D, op, a) {
       a[3].forEach(([subj, rel, val]) => sem.set(subj, rel, val));
       return MEM.buildContext(a[4], stm, ltm, sem, a[5]);
     }
+    // adv_graph_rag.py
+    case 'find_entities': return GR.findEntities(a[0], new GR.TripleStore(a[1]));
+    case 'multi_hop': return GR.multiHop(new GR.TripleStore(a[0]), a[1], a[2]);
+    case 'follow_path': return GR.followPath(new GR.TripleStore(a[0]), a[1], a[2]);
+    case 'graph_context': return GR.graphContext(a[0], new GR.TripleStore(a[1]), a[2]);
     default: throw new Error('unknown op ' + op);
   }
 }

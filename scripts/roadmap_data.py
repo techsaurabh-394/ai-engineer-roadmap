@@ -64,7 +64,7 @@ PHASES = {
         builds=["adv_rerank.py", "adv_query_transform.py", "adv_graph_rag.py", "eval_harness.py: a small evaluation harness"],
         demos=["02-advanced-rag/code/adv_rerank.py", "02-advanced-rag/code/adv_query_transform.py",
                "02-advanced-rag/code/adv_graph_rag.py", "02-advanced-rag/code/eval_harness.py"],
-        labs=[],
+        labs=["graphrag"],
         needs="Phase 1: you can chunk, embed and retrieve the top-k chunks.",
     ),
     "03": dict(
