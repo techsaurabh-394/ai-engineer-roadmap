@@ -886,3 +886,11 @@ dl.state { margin: 0; display: grid; gap: var(--s2); } dl.state div { display: f
 .trace-box { display: grid; gap: var(--s3); margin-top: var(--s2); }
 .trace-step { padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
 .trace-step .hd { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); margin: 0 0 6px; }
+
+/* ---------------------------------------------------- transformer block lab */
+.depth-bars { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow: auto; }
+.depth-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 84px; gap: var(--s2); align-items: center; min-height: 22px; }
+.depth-row .tok { font-family: var(--mono); font-weight: 700; font-size: 11px; text-align: right; color: var(--muted); }
+.depth-row .track { position: relative; height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.depth-row .fill { position: absolute; inset: 1px auto 1px 0; background: var(--accent); border-radius: 0 3px 3px 0; transition: width 200ms var(--ease); }
+.depth-row .pct { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -93,6 +93,18 @@ function run(D, op, a) {
     case 'tokenize_word': return TK.tokenizeWord(a[0], a[1]);
     case 'tokenize': return TK.tokenize(a[0], a[1], a[2]).map(t => [t.token, t.id]);
     case 'trace_merges': return TK.traceMerges(a[0], a[1]).map(s => [s.merge, s.symbols]);
+    // llm_block.py
+    case 'layer_norm': return BL.layerNorm(a[0], a[1], a[2]);
+    case 'rms_norm': return BL.rmsNorm(a[0], a[1]);
+    case 'relu': return BL.relu(a[0]);
+    case 'gelu': return BL.gelu(a[0]);
+    case 'silu': return BL.silu(a[0]);
+    case 'ffn': return BL.ffn(a[0], a[1], a[2]);
+    case 'swiglu_ffn': return BL.swigluFfn(a[0], a[1], a[2], a[3]);
+    case 'block_forward': return BL.blockForward(a[0], a[1], null, a[2]);
+    case 'depth_experiment': return BL.depthExperiment(a[0], a[1], a[2], a[3]);
+    case 'residual_gradient_factor': return BL.residualGradientFactor(a[0], a[1], a[2]);
+    case 'param_counts_block': return BL.paramCounts(a[0], a[1], a[2]);
     default: throw new Error('unknown op ' + op);
   }
 }

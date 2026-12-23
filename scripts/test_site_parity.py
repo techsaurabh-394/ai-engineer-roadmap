@@ -574,3 +574,89 @@ def test_tokenizer_site_data_matches_demo_module():
     assert len(merges) > 0
     vocab = tok.build_vocab(merges)
     assert tok.END in vocab and vocab[tok.END] == 0
+
+
+# --------------------------------------------------------------- transformer block lab (llm_block.py)
+def test_layer_norm_and_rms_norm_match_python():
+    lb = sd.load(P3 / "llm_block.py")
+    rng = random.Random(13)
+    vecs = [[2.0, 4.0, 6.0, 8.0], [3.0, -4.0, 0.0, 5.0], [1.0, 1.0, 1.0, 1.0]]
+    vecs += [[rng.uniform(-5, 5) for _ in range(rng.randint(2, 8))] for _ in range(100)]
+    cases, want = [], []
+    for v in vecs:
+        cases.append(["layer_norm", v, None, None]); want.append(lb.layer_norm(v))
+        cases.append(["rms_norm", v, None]); want.append(lb.rms_norm(v))
+        gamma = [2.0] * len(v)
+        beta = [1.0] * len(v)
+        cases.append(["layer_norm", v, gamma, beta]); want.append(lb.layer_norm(v, gamma, beta))
+    check(cases, want, exact=False)
+
+
+def test_activations_match_python():
+    lb = sd.load(P3 / "llm_block.py")
+    rng = random.Random(17)
+    xs = [-5.0, -1.0, -0.001, 0.0, 0.001, 1.0, 3.0, 5.0] + [rng.uniform(-6, 6) for _ in range(200)]
+    cases = [["relu", x] for x in xs] + [["gelu", x] for x in xs] + [["silu", x] for x in xs]
+    want = [lb.relu(x) for x in xs] + [lb.gelu(x) for x in xs] + [lb.silu(x) for x in xs]
+    check(cases, want, exact=False)
+
+
+def test_ffn_and_swiglu_match_python():
+    lb = sd.load(P3 / "llm_block.py")
+    rng = random.Random(19)
+    d = 4
+    w1 = lb.fixed_matrix(16, d, seed=1)
+    w2 = lb.fixed_matrix(d, 16, seed=2)
+    wg, wu, wd = lb.fixed_matrix(16, d, seed=3), lb.fixed_matrix(16, d, seed=4), lb.fixed_matrix(d, 16, seed=5)
+    xs = [[1.0, 2.0, 3.0, 4.0], [0.5, -1.0, 2.0, 0.0]] + [[rng.uniform(-3, 3) for _ in range(d)] for _ in range(50)]
+    cases, want = [], []
+    for x in xs:
+        cases.append(["ffn", x, w1, w2]); want.append(lb.ffn(x, w1, w2))
+        cases.append(["swiglu_ffn", x, wg, wu, wd]); want.append(lb.swiglu_ffn(x, wg, wu, wd))
+    check(cases, want, exact=False)
+
+
+def test_block_forward_matches_python_both_styles():
+    lb = sd.load(P3 / "llm_block.py")
+    x = [[1.0, 2.0, 3.0, 4.0], [0.5, -1.0, 2.0, 0.0], [3.0, 1.0, -2.0, 1.0]]
+    weights = lb.make_weights(4)
+    js_weights = {"w1": weights["w1"], "w2": weights["w2"]}
+    for pre in (True, False):
+        cases = [["block_forward", x, js_weights, pre]]
+        want = [lb.block_forward(x, weights, pre_norm=pre)]
+        check(cases, want, exact=False)
+
+
+def test_depth_experiment_and_gradient_factor_match_python():
+    lb = sd.load(P3 / "llm_block.py")
+    cases, want = [], []
+    for depth in (1, 10, 50, 100):
+        for residual in (True, False):
+            cases.append(["depth_experiment", depth, 0.5, residual, None])
+            want.append(lb.depth_experiment(depth, 0.5, residual))
+            cases.append(["residual_gradient_factor", depth, 0.5, residual])
+            want.append(lb.residual_gradient_factor(depth, 0.5, residual))
+    check(cases, want, exact=False)
+
+
+def test_param_counts_match_python():
+    lb = sd.load(P3 / "llm_block.py")
+    cases, want = [], []
+    for d_model in (64, 512, 4096):
+        for swiglu in (False, True):
+            cases.append(["param_counts_block", d_model, 4, swiglu])
+            want.append(lb.param_counts(d_model, swiglu=swiglu))
+    check(cases, want, exact=True)
+
+
+def test_block_demo_printout_is_reproduced():
+    lb = sd.load(P3 / "llm_block.py")
+    v = [2.0, 4.0, 6.0, 8.0]
+    got = js([["layer_norm", v, None, None], ["rms_norm", v, None],
+              ["depth_experiment", 50, 0.5, True, None], ["depth_experiment", 50, 0.5, False, None],
+              ["param_counts_block", 4096, 4, False]])
+    assert "ok" in got[0] and [round(a, 3) for a in got[0]["ok"]] == [round(a, 3) for a in lb.layer_norm(v)]
+    assert [round(a, 3) for a in got[1]["ok"]] == [round(a, 3) for a in lb.rms_norm(v)]
+    py_with_res = lb.depth_experiment(50, residual=True)
+    assert [round(got[2]["ok"][i], 1) for i in (0, 9, 49)] == [round(py_with_res[i], 1) for i in (0, 9, 49)]
+    assert got[4]["ok"] == lb.param_counts(4096)
