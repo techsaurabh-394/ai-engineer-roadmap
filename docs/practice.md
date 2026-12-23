@@ -4,7 +4,7 @@
 
 How to use this page:
 1. Do **Part 1** after Phase 1, **Part 2** after Phase 3, and so on. The headings say which phase each part checks.
-2. **Part 9** covers the newer topics (API calls, structured output, quantization, LoRA, serving, judging). **Part 6** (numbers) needs a pencil. Every answer was computed with code, so they are correct.
+2. **Part 9** covers the newer topics (API calls, structured output, quantization, LoRA, serving, judging). **Part 11** covers Phases 8 to 11 (fine-tuning, multimodal, frontier AI, agent engineering). **Part 6** (numbers) needs a pencil. Every answer was computed with code, so they are correct.
 3. **Part 7** (run and observe) uses the demo scripts. Set up first: [00-start-here](../00-start-here/README.md#setup-one-time).
 4. Score yourself honestly: under 60% on a part means re-read that phase, not that you are bad at this.
 
@@ -357,6 +357,67 @@ Not necessarily. Kappa here is **0.0**: the human never says "bad", so chance ag
 
 ---
 
+## Part 11: Fine-tuning, multimodal, frontier AI and agent engineering (Phases 8 to 11)
+
+These go with the four newest phases. Run each demo before checking the answer; the numbers are real output, not invented.
+
+**Q62. (Easy) Your product's prices change weekly and a customer asks about this week's price. Prompting, RAG or fine-tuning, and why?**
+<details><summary>Answer</summary>
+RAG. Fine-tuning bakes facts into the weights, so a weekly price change means retraining every week, which is slow and expensive, and the model still cannot cite its source. RAG looks the current price up at answer time. See <a href="../10-fine-tuning/topics/01-prompting-vs-rag-vs-fine-tuning.md">Prompting vs RAG vs Fine-Tuning</a>.
+</details>
+
+**Q63. (Medium) `ft_dataset_prep.py` checks a raw dataset of 30 records before training. What three kinds of problems does it find, and what does it do with near-duplicate records?**
+<details><summary>Answer</summary>
+It finds 2 invalid records (empty content, or the last message not from the assistant), 2 duplicates (one exact, one "near" at 0.882 similarity), and PII (2 emails, 2 phone numbers it scrubs to `[EMAIL]`/`[PHONE]`). Near-duplicates are dropped like exact ones, because training on the same example twice overweights it. It also checks for group overlap between train/val/test splits. See <a href="../10-fine-tuning/topics/03-dataset-preparation.md">Dataset Preparation</a>.
+</details>
+
+**Q64. (Medium) `ft_lora_params.py`: a 4096×4096 weight matrix has 16,777,216 numbers. A LoRA adapter at rank 8 trains 65,536 of them. What percentage is that, and why does the adapter use two thin matrices instead of one full one?**
+<details><summary>Answer</summary>
+65,536 / 16,777,216 = **0.39%**. LoRA factors the update into B (4096×r) and A (r×4096); their product approximates a full-rank update using only `2 × 4096 × r` numbers, so a small r keeps the trainable count tiny while still being able to shift every output. See <a href="../10-fine-tuning/topics/04-lora-in-depth.md">LoRA in Depth</a>.
+</details>
+
+**Q65. (Hard) `ft_decision.py` compares a long-prompt approach against fine-tuning at 10,000 requests/month: $58.50 vs $90.50, "never" break-even. At what volume does fine-tuning start paying back within 12 months, and why does volume matter here?**
+<details><summary>Answer</summary>
+138,889 requests/month. Fine-tuning has a one-off training cost (2,400 in the demo) plus ongoing upkeep, so it only wins once the per-request savings across enough volume outweigh that fixed cost — at low volume, a long prompt is simply cheaper per call. See <a href="../10-fine-tuning/topics/06-training-pipelines-and-hyperparameters.md">Training Pipelines and Hyperparameters</a>.
+</details>
+
+**Q66. (Easy) `mm_clip_contrastive.py`: at temperature 0.07 the InfoNCE loss is 0.000, and at temperature 1.0 it's 0.683 (close to the "chance" loss of ln(3) = 1.099 at T too high). What does a very low temperature do to the contrastive loss, and what's the trade-off?**
+<details><summary>Answer</summary>
+A low temperature sharpens the similarity scores into a near-one-hot distribution, so a model that is already mostly right gets pushed to near-zero loss fast. The trade-off is sensitivity to noisy or ambiguous pairs: a low temperature can overconfidently punish a nearly-correct match. See <a href="../11-multimodal-ai/topics/06-multimodal-embeddings-and-clip.md">Multimodal Embeddings and CLIP</a>.
+</details>
+
+**Q67. (Medium) `fa_speculative.py`: with acceptance rate a=0.9 and a draft model costing 10% of a target step, the best draft length is k=10 at 2.93x speed-up — but a poor draft (a=0.3, costing 40%) is 0.55x, slower than no speculation at all. What does this tell you about when speculative decoding helps?**
+<details><summary>Answer</summary>
+Speculative decoding only pays off when the draft model agrees with the target often enough (high acceptance) relative to how expensive the draft itself is. A cheap-but-wrong draft wastes more verification steps than it saves, so the acceptance rate must be checked before increasing draft length. See <a href="../12-frontier-ai/topics/03-speculative-decoding.md">Speculative Decoding</a>.
+</details>
+
+**Q68. (Medium) `fa_preference.py`: DPO loss starts at 0.6931 (model == reference) and drops to 0.3133 after the chosen answer's reward rises 5 and the rejected one's falls 5, with beta=0.1. At beta=0.5 the same shift gives 0.0067. What does the beta parameter control?**
+<details><summary>Answer</summary>
+Beta controls how strongly DPO trusts and amplifies a given reward gap between chosen and rejected answers. A higher beta makes the same reward difference produce a much lower loss (more confident update), while a low beta keeps updates conservative and closer to the reference model. See <a href="../12-frontier-ai/topics/04-preference-tuning-rlhf-and-dpo.md">Preference Tuning: RLHF and DPO</a>.
+</details>
+
+**Q69. (Easy) `ae_budget.py` flags five situations: same call forever, ping-pong between two calls, endless variety, expensive steps, and a normal run. Which two situations are repeat-loop detections versus which are budget-limit detections?**
+<details><summary>Answer</summary>
+"same call forever" and "ping-pong" are repeat-loop detections (`loop:repeat`, catching the agent calling the same or alternating tools with no progress). "endless variety" and "expensive steps" are budget-limit detections (`budget:steps`, `budget:tokens`): the agent isn't looping, it's just burning through its allowance. Both protections are needed because a healthy-looking agent can still run forever one step at a time. See <a href="../13-agent-engineering/topics/06-agent-budgets-and-loop-detection.md">Agent Budgets and Loop Detection</a>.
+</details>
+
+**Q70. (Hard) `ae_compaction.py`: a full run uses 15,300 tokens holding 3 facts; against a 6,000-token budget, "truncate oldest" keeps only 1/3 facts, "clear old tool output" and "summarise" keep 2/3, and "notes + clear tools" keeps all 3/3 at 5,547 tokens. Why does the best strategy combine two techniques instead of using one?**
+<details><summary>Answer</summary>
+Truncating oldest messages is the crudest cut and loses facts that happened to sit early in the conversation. Clearing stale tool output recovers space without losing facts stated in plain text, and writing short notes of important facts preserves them even after the surrounding context is gone. Combining "write notes first, then clear tool output" gets both the full fact count and a low token count, which single techniques alone don't. See <a href="../13-agent-engineering/topics/01-context-compaction-for-long-agents.md">Context Compaction for Long-Running Agents</a>.
+</details>
+
+**Q71. (Medium) `ae_sandbox.py` blocks `cat a.txt; rm -rf /` with "shell operator" and `grep x $(whoami)` with "substitution", but allows `python3 -c 'print(1)'`. Why can't a sandbox just check "is this program on an allow-list"?**
+<details><summary>Answer</summary>
+Because shell operators (`;`, `&&`, `$()`, backticks) let an allowed program's output or a chained command run something else entirely — `cat` is harmless alone, but `cat a.txt; rm -rf /` smuggles a second, dangerous command past an allow-list that only inspects the first word. A real sandbox must parse the whole command for operators and substitutions, not just check the program name. See <a href="../13-agent-engineering/topics/02-sandboxing-agent-tools.md">Sandboxing Agent Tools</a>.
+</details>
+
+**Q72. (Easy) `ae_a2a.py` rejects canceling an already-completed task with error -32002 "illegal move completed -> canceled". Why does an agent-to-agent protocol need a formal state machine instead of letting any agent set any status?**
+<details><summary>Answer</summary>
+Without enforced transitions, two agents coordinating on one task could disagree about its state (one thinks it's done, another tries to cancel it), causing lost work or double-execution. A state machine with legal-move checks makes the protocol predictable across agents that don't share code or trust. See <a href="../13-agent-engineering/topics/04-agent-to-agent-protocols-a2a.md">Agent-to-Agent Protocols (A2A)</a>.
+</details>
+
+---
+
 ## Part 10: Build challenges (pick one, finish it)
 
 | Level | Challenge | Done means |
@@ -370,13 +431,13 @@ Not necessarily. Kappa here is **0.0**: the human never says "bad", so chance ag
 More ideas: [09-projects](../09-projects/README.md).
 
 ## Score yourself
-Count the questions you answered correctly without help. Score out of **60**: questions 1 to 44, 46 to 48 and 49 to 61. Question 45 and the build challenges are not scored.
+Count the questions you answered correctly without help. Score out of **71**: questions 1 to 44, 46 to 48, 49 to 61 and 62 to 72. Question 45 and the build challenges are not scored.
 
 | Score | What to do next |
 |---|---|
-| Under 30 | Re-read Phases 1 and 3 and try again in a week |
-| 30 to 44 | Read the topics behind the questions you missed, then build a challenge |
-| Over 44 | Move to [interview prep](../08-interview-prep/README.md) and build a project |
+| Under 36 | Re-read Phases 1 and 3 and try again in a week |
+| 36 to 53 | Read the topics behind the questions you missed, then build a challenge |
+| Over 53 | Move to [interview prep](../08-interview-prep/README.md) and build a project |
 
 These cut-offs are only a rough guide I chose, not a validated test.
 
