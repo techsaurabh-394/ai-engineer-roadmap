@@ -78,7 +78,7 @@ PHASES = {
         builds=["llm_e2e_walkthrough.py: a toy LLM end to end", "llm_qkv.py", "sampling_demo.py", "llm_lora_math.py"],
         demos=["03-llm-concepts/code/llm_e2e_walkthrough.py", "03-llm-concepts/code/llm_qkv.py",
                "03-llm-concepts/code/sampling_demo.py", "03-llm-concepts/code/llm_lora_math.py"],
-        labs=["toyllm", "attention", "sampling"],
+        labs=["toyllm", "attention", "sampling", "block"],
         needs="Basic Python and school maths. The idea of a probability is enough. No machine-learning background.",
     ),
     "04": dict(

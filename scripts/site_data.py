@@ -57,6 +57,9 @@ LAB_META = {
     "tokenizer": dict(title="Tokenizer lab", phase="01", verb="Type anything",
                       blurb="Train a tiny BPE tokenizer on a sample corpus and watch it split your own words into tokens, one merge at a time.",
                       lessons=["03-tokenization"]),
+    "block": dict(title="Transformer block lab", phase="03", verb="Sliders",
+                 blurb="Normalise your own numbers with LayerNorm and RMSNorm, watch a signal vanish or survive through a stack of layers, and see where a block's parameters really live.",
+                 lessons=["23-inside-a-transformer-block"]),
 }
 
 
@@ -119,6 +122,7 @@ def labs() -> dict:
         "search": {"DOCS": bm.DOCS, "STOP": sorted(bm.STOP), "src": "01-rag-foundations/code/rag_bm25.py"},
         "tokenizer": {"CORPUS": tk.CORPUS, "SAMPLE_WORDS": tk.SAMPLE_WORDS, "merges": [list(p) for p in tk_merges],
                       "vocab": tk.build_vocab(tk_merges), "END": tk.END, "src": "01-rag-foundations/code/rag_tokenizer.py"},
+        "block": {"src": "03-llm-concepts/code/llm_block.py"},
     }
 
 
