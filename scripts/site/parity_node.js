@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -105,6 +105,41 @@ function run(D, op, a) {
     case 'depth_experiment': return BL.depthExperiment(a[0], a[1], a[2], a[3]);
     case 'residual_gradient_factor': return BL.residualGradientFactor(a[0], a[1], a[2]);
     case 'param_counts_block': return BL.paramCounts(a[0], a[1], a[2]);
+    // agent_memory.py (functional wrappers: build the object fresh, replay ops, return result)
+    case 'stm_window': {
+      const stm = new MEM.ShortTermMemory(a[0]);
+      a[1].forEach(([role, content]) => stm.add(role, content));
+      return stm.messages().map(m => [m.role, m.content]);
+    }
+    case 'ltm_search': {
+      const ltm = new MEM.LongTermMemory();
+      a[0].forEach(text => ltm.save(text));
+      return ltm.search(a[1], a[2]);
+    }
+    case 'episodic_recall': {
+      const epi = new MEM.EpisodicMemory();
+      a[0].forEach(([task, actions, outcome, lesson]) => epi.record(task, actions, outcome, lesson));
+      return epi.recall(a[1], a[2]).map(e => [e.t, e.task, e.actions, e.outcome, e.lesson]);
+    }
+    case 'episodic_failures': {
+      const epi = new MEM.EpisodicMemory();
+      a[0].forEach(([task, actions, outcome, lesson]) => epi.record(task, actions, outcome, lesson));
+      return epi.failures().map(e => [e.t, e.task, e.actions, e.outcome, e.lesson]);
+    }
+    case 'semantic_about': {
+      const sem = new MEM.SemanticMemory();
+      a[0].forEach(([subj, rel, val]) => sem.set(subj, rel, val));
+      return sem.about(a[1]);
+    }
+    case 'build_context_mem': {
+      const stm = new MEM.ShortTermMemory(a[0]);
+      a[1].forEach(([role, content]) => stm.add(role, content));
+      const ltm = new MEM.LongTermMemory();
+      a[2].forEach(text => ltm.save(text));
+      const sem = new MEM.SemanticMemory();
+      a[3].forEach(([subj, rel, val]) => sem.set(subj, rel, val));
+      return MEM.buildContext(a[4], stm, ltm, sem, a[5]);
+    }
     default: throw new Error('unknown op ' + op);
   }
 }
