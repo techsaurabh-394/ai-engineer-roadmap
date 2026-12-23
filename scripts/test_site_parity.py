@@ -500,3 +500,77 @@ def test_request_simulator_matches_python():
                     cases.append(["reqsim", tr, {"ttl": ttl, "rate": rate, "capacity": cap, "order": order, "llmMs": 1800, "cacheMs": 15, "price": 0.01}])
                     want.append(rs.simulate(tr, ttl=ttl, rate=rate, capacity=cap, order=order))
     check(cases, want, exact=False)
+
+
+# --------------------------------------------------------------- tokenization lab (rag_tokenizer.py)
+def test_bpe_training_matches_python():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    corpora = [
+        tok.CORPUS,
+        "a a a b b c",
+        "low lower lowest",
+        "the quick brown fox the quick",
+        "x",
+        "a",
+    ]
+    cases, want = [], []
+    for corpus in corpora:
+        for n in (0, 1, 5, 20, 40, 100):
+            cases.append(["train_bpe", corpus, n])
+            want.append([list(p) for p in tok.train_bpe(corpus, n)])
+    check(cases, want, exact=True)
+
+
+def test_vocab_matches_python():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    merges = tok.train_bpe(tok.CORPUS, 40)
+    js_merges = [list(p) for p in merges]
+    got = js([["build_vocab", js_merges]])[0]
+    assert "ok" in got, got
+    assert got["ok"] == tok.build_vocab(merges)
+
+
+def test_tokenize_word_matches_python():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    merges = tok.train_bpe(tok.CORPUS, 40)
+    js_merges = [list(p) for p in merges]
+    words = ["lower", "lowest", "newest", "widening", "unseen12x", "THE", "Cat", "a", ""]
+    cases = [["tokenize_word", w, js_merges] for w in words]
+    want = [tok.tokenize_word(w, merges) for w in words]
+    check(cases, want, exact=True)
+
+
+def test_tokenize_sentence_matches_python():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    merges = tok.train_bpe(tok.CORPUS, 40)
+    js_merges = [list(p) for p in merges]
+    vocab = tok.build_vocab(merges)
+    sentences = [
+        "the newest widening is lower than the oldest",
+        "low lower lowest",
+        "",
+        "unseen words here zzz",
+    ]
+    cases = [["tokenize", s, js_merges, vocab] for s in sentences]
+    want = [[[d["token"], d["id"]] for d in tok.tokenize(s, merges, vocab)] for s in sentences]
+    check(cases, want, exact=True)
+
+
+def test_trace_merges_matches_python():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    merges = tok.train_bpe(tok.CORPUS, 40)
+    js_merges = [list(p) for p in merges]
+    for word in ["lowest", "lower", "newest", "widening", "unseenxyz"]:
+        cases = [["trace_merges", word, js_merges]]
+        py_steps = tok.trace_merges(word, merges)
+        want = [[[list(s["merge"]) if s["merge"] else None, s["symbols"]] for s in py_steps]]
+        check(cases, want, exact=True)
+
+
+def test_tokenizer_site_data_matches_demo_module():
+    tok = sd.load(P1 / "rag_tokenizer.py")
+    assert tok.CORPUS and tok.SAMPLE_WORDS
+    merges = tok.train_bpe(tok.CORPUS, 40)
+    assert len(merges) > 0
+    vocab = tok.build_vocab(merges)
+    assert tok.END in vocab and vocab[tok.END] == 0

@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -87,6 +87,12 @@ function run(D, op, a) {
     case 'mcp_replay': return MC.replay(a[0]).map(x => x.out);
     case 'traffic': return RS.makeTraffic(a[0], a[1], a[2]);
     case 'reqsim': return RS.simulate(a[0], a[1]);
+    // rag_tokenizer.py
+    case 'train_bpe': return TK.trainBpe(a[0], a[1]);
+    case 'build_vocab': return TK.buildVocab(a[0]);
+    case 'tokenize_word': return TK.tokenizeWord(a[0], a[1]);
+    case 'tokenize': return TK.tokenize(a[0], a[1], a[2]).map(t => [t.token, t.id]);
+    case 'trace_merges': return TK.traceMerges(a[0], a[1]).map(s => [s.merge, s.symbols]);
     default: throw new Error('unknown op ' + op);
   }
 }

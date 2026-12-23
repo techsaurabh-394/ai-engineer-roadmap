@@ -54,6 +54,9 @@ LAB_META = {
     "search": dict(title="Search lab", phase="01", verb="Type a query",
                    blurb="Run one query through keyword search (BM25), a toy vector search and the hybrid of both.",
                    lessons=["hybrid-search-flow", "17-bm25", "18-sparse-retrieval", "19-dense-retrieval", "20-metadata-filtering"]),
+    "tokenizer": dict(title="Tokenizer lab", phase="01", verb="Type anything",
+                      blurb="Train a tiny BPE tokenizer on a sample corpus and watch it split your own words into tokens, one merge at a time.",
+                      lessons=["03-tokenization"]),
 }
 
 
@@ -90,9 +93,11 @@ def labs() -> dict:
     qkv, e2e = load(P3 / "llm_qkv.py"), load(P3 / "llm_e2e_walkthrough.py")
     ch, bm, vm = load(P1 / "rag_chunkers.py"), load(P1 / "rag_bm25.py"), load(P1 / "rag_vector_math.py")
     rp = load(P1 / "rag_pipeline.py")
+    tk = load(P1 / "rag_tokenizer.py")
     att_main = main_globals(P3 / "llm_attention.py")
     vec_main = main_globals(P1 / "rag_vector_math.py")
     e2e_main = main_globals(P3 / "llm_e2e_walkthrough.py")
+    tk_merges = tk.train_bpe(tk.CORPUS, 40)
     return {
         "sampling": {"TOKENS": sd.TOKENS, "LOGITS": sd.LOGITS, "src": "03-llm-concepts/code/sampling_demo.py"},
         "decoding": {"NEXT": {k: pairs(v) for k, v in dec.NEXT.items()}, "END": dec.END,
@@ -112,6 +117,8 @@ def labs() -> dict:
         "vectors": {"docs": vec_main["docs"], "q": vec_main["q"], "worked": pairs(vm.worked_examples()),
                     "src": "01-rag-foundations/code/rag_vector_math.py"},
         "search": {"DOCS": bm.DOCS, "STOP": sorted(bm.STOP), "src": "01-rag-foundations/code/rag_bm25.py"},
+        "tokenizer": {"CORPUS": tk.CORPUS, "SAMPLE_WORDS": tk.SAMPLE_WORDS, "merges": [list(p) for p in tk_merges],
+                      "vocab": tk.build_vocab(tk_merges), "END": tk.END, "src": "01-rag-foundations/code/rag_tokenizer.py"},
     }
 
 
