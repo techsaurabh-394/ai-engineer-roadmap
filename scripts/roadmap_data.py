@@ -49,7 +49,7 @@ PHASES = {
         builds=["mini_rag.py: a complete small RAG pipeline", "rag_chunkers.py", "rag_bm25.py", "rag_hnsw_ivf.py"],
         demos=["01-rag-foundations/code/mini_rag.py", "01-rag-foundations/code/rag_pipeline.py", "01-rag-foundations/code/rag_chunkers.py",
                "01-rag-foundations/code/rag_bm25.py", "01-rag-foundations/code/rag_hnsw_ivf.py"],
-        labs=["ragpipe", "chunking", "similarity", "search"],
+        labs=["ragpipe", "chunking", "similarity", "search", "tokenizer"],
         needs="Basic Python: lists, dictionaries, functions, loops.",
     ),
     "02": dict(

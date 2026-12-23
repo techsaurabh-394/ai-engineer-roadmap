@@ -870,3 +870,19 @@ dl.state { margin: 0; display: grid; gap: var(--s2); } dl.state div { display: f
 @media (prefers-reduced-motion: reduce) { .ev, .ex.now { animation: none; } .meter .mt i, .timeline-req .bar { transition: none; } }
 .lab .seg { flex-wrap: wrap; }
 .msg pre.json { max-height: 360px; }
+
+
+/* ---------------------------------------------------- tokenizer lab */
+.merge-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); max-height: 260px; overflow: auto; }
+.merge-list li { padding: 3px 0; }
+.merge-list code { font-family: var(--mono); background: var(--surface-2); border-radius: 4px; padding: 1px 5px; }
+.merge-list code.merged { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.token-row { display: flex; flex-wrap: wrap; gap: 4px; margin: var(--s2) 0 var(--s4); }
+.token-row.small { margin: 4px 0; }
+.token { font-family: var(--mono); font-size: 13px; padding: 3px 8px; border-radius: 6px; color: #fff; white-space: pre; }
+.token.t0 { background: var(--p1); } .token.t1 { background: var(--p2); } .token.t2 { background: var(--p3); }
+.token.t3 { background: var(--p4); } .token.t4 { background: var(--p5); } .token.t5 { background: var(--p6); }
+.token.t6 { background: var(--p7); } .token.t7 { background: var(--p1); }
+.trace-box { display: grid; gap: var(--s3); margin-top: var(--s2); }
+.trace-step { padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
+.trace-step .hd { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-xs); font-weight: 700; color: var(--muted); margin: 0 0 6px; }
