@@ -30,55 +30,87 @@ It suits workflows that already look like a pipeline of roles. The cost is that 
 
 ## How it works
 
-1. Define agents with roles and goals.
-2. Define tasks and assign each to an agent.
-3. Group them in a crew.
-4. Start the crew. In sequential mode, each task's output becomes context for the next.
+1. Define agents with roles, goals and (optionally) a backstory and a list of tools.
+2. Define tasks: a description, the expected output, and the agent assigned to do it.
+3. Group agents and tasks in a crew, and pick a process: `sequential` or `hierarchical`.
+4. Start (`kickoff`) the crew.
+   - In **sequential** mode, tasks run in the order given, and each task's output becomes the context string handed to the next task's agent.
+   - In **hierarchical** mode, a manager agent (not one of the worker agents) decides what to delegate next, hands a task to the right worker, and reviews the result before deciding what happens next. CrewAI's real hierarchical process can also let the manager re-delegate or ask a worker to redo a task; the demo below keeps it simple (FIFO delegation, one manager review at the end) so the control flow is easy to read, but the three-role shape (manager decides, worker executes, manager reviews) is the real pattern.
 
 ```mermaid
 flowchart LR
     T1[Task: research] --> A1[Researcher agent] --> T2[Task: write] --> A2[Writer agent] --> T3[Task: edit] --> A3[Editor agent] --> F[final output]
 ```
 
-**Mapping:** this is the multi-agent pattern from [Phase 4](../../04-agentic-ai/README.md): specialist agents passing work along. Each agent is an agent loop with its own prompt. Memory is the context handed from task to task.
+**Mapping:** this is the multi-agent pattern from [Phase 4](../../04-agentic-ai/README.md): specialist agents passing work along. Each agent is an agent loop with its own prompt. Memory is the context handed from task to task — there is no shared long-term memory by default, only this single string, so anything the researcher learned and the writer did not explicitly restate in its own output is lost to the editor.
+
+**A concrete failure mode:** because context is just one string carried forward, a crew with many sequential tasks is a game of telephone. If the writer's task description does not say "keep all facts from the research step, including sources," the writer may paraphrase and drop a number or a caveat, and the editor — who never sees the original research output, only the writer's version — has no way to catch it. The fix in real CrewAI projects is either to keep tasks few and each one's `expected_output` explicit about what must be preserved, or to give the editor task access to earlier outputs directly (CrewAI supports a task's `context` parameter listing which earlier tasks it can see, not just the immediately preceding one) rather than relying on the default single-string handoff.
 
 ### Worked example
 
-The code example below is a sequential crew with three fake agents. A real agent would call an LLM. Here each one just reports what it did. I ran it. Here is the context at each step.
+The code example below is a runnable, stdlib-only stand-in for CrewAI's real object model: an `Agent` class (role, goal, backstory, tools), a `Task` class (description, expected output, assigned agent) and a `Crew` class that supports both `sequential` and `hierarchical` processes. It is not the real `crewai` package — no network call, no LLM, no `pip install` — but the class names and constructor shapes mirror the real library's documented API closely enough that reading CrewAI's own quickstart afterward feels familiar. Full source: [`05-frameworks/code/crewai_demo.py`](../code/crewai_demo.py), tests in [`test_crewai_demo.py`](../code/test_crewai_demo.py).
 
-1. Start: `context = ""` (empty).
-2. Researcher gets task `collect facts`. Context is empty, so it returns `[researcher] did 'collect facts' using: nothing`.
-3. Writer gets task `draft article` plus the researcher's output as context. It returns `[writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing`.
-4. Editor does the same with the writer's output. The final printed line is:
+```python
+class Agent:
+    def __init__(self, role, goal, backstory="", tools=None, think=None):
+        self.role, self.goal, self.backstory, self.tools = role, goal, backstory, tools or []
+        self.think = think or self._default_think
 
-```text
-[editor] did 'polish draft' using: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing
+    def _default_think(self, task_description, context):
+        tool_note = f" (tools: {', '.join(self.tools)})" if self.tools else ""
+        ctx_note = f" using: {context}" if context else " using: nothing (first task)"
+        return f"[{self.role}] did '{task_description}'{tool_note}{ctx_note}"
+
+    def execute(self, task_description, context=""):
+        return self.think(task_description, context)
+
+
+class Task:
+    def __init__(self, description, expected_output, agent):
+        self.description, self.expected_output, self.agent = description, expected_output, agent
+
+    def run(self, context):
+        self.output = self.agent.execute(self.description, context)
+        return self.output
+
+
+class Crew:
+    def __init__(self, agents, tasks, process="sequential", manager=None):
+        self.agents, self.tasks, self.process, self.manager = agents, tasks, process, manager
+
+    def kickoff(self):
+        context, trace = "", []
+        for task in self.tasks:
+            context = task.run(context)
+            trace.append({"role": task.agent.role, "output": context})
+        return {"final_output": context, "trace": trace}
 ```
 
-You can read the whole chain of work inside the last line. That is the point of "each task's output becomes context for the next". It is also why one bad early answer is carried to the end. Check the current docs for the exact CrewAI calls.
+(The full file also has a `hierarchical` branch where a `manager` agent delegates and reviews — see the linked source for the complete, runnable version with both processes and the input validation CrewAI's real `Crew` constructor does, such as requiring a manager for `hierarchical`.)
+
+I ran `python 05-frameworks/code/crewai_demo.py`. Real, unedited output:
+
+```text
+=== sequential crew ===
+researcher: [researcher] did 'collect facts' using: nothing (first task)
+    writer: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+    editor: [editor] did 'polish draft' using: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+final: [editor] did 'polish draft' using: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+
+=== hierarchical crew ===
+   manager: [manager] did 'delegate 'collect facts' to researcher' using: nothing (first task)
+researcher: [researcher] did 'collect facts' using: nothing (first task)
+   manager: [manager] did 'delegate 'draft article' to writer' using: [researcher] did 'collect facts' using: nothing (first task)
+    writer: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+   manager: [manager] did 'final review' using: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+final: [manager] did 'final review' using: [writer] did 'draft article' using: [researcher] did 'collect facts' using: nothing (first task)
+```
+
+Reading the sequential trace: the `researcher` sees `nothing (first task)` because it runs first with an empty context string. The `writer`'s output *contains* the researcher's full output string as its context — you can literally read the whole prior chain embedded inside each later line, which is what "each task's output becomes context for the next" means concretely. The hierarchical trace has two extra `manager` lines around each worker task (one to delegate, one to review at the end) that the sequential trace does not — that overhead (more LLM calls per unit of work) is the real cost of the hierarchical process, traded for the manager being able to decide and re-route rather than following a fixed order.
 
 ## Code example
 
-From scratch, stdlib only. A sequential crew with fake LLM calls:
-
-```python
-def make_agent(role):
-    def agent(task, context):
-        # a real agent would call an LLM with role + task + context
-        return f"[{role}] did '{task}' using: {context or 'nothing'}"
-    return agent
-
-crew = [
-    (make_agent("researcher"), "collect facts"),
-    (make_agent("writer"), "draft article"),
-    (make_agent("editor"), "polish draft"),
-]
-
-context = ""
-for agent, task in crew:
-    context = agent(task, context)
-print(context)
-```
+See the full runnable stand-in above and in [`05-frameworks/code/crewai_demo.py`](../code/crewai_demo.py) (stdlib only, no `crewai` install needed, run with `python crewai_demo.py`). It builds both a `build_sequential_crew()` and a `build_hierarchical_crew()` so you can compare the two processes' traces side by side, as in the worked example.
 
 **In real projects:** CrewAI is defined with `Agent`, `Task` and `Crew` classes, often configured with YAML files. Its API has changed between versions, so follow the current quickstart: https://docs.crewai.com/
 
