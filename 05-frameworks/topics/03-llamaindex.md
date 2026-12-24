@@ -32,11 +32,11 @@ It is data-centric. Where LangChain is a general toolbox, LlamaIndex puts the do
 
 ## How it works
 
-1. Load documents.
-2. Split into nodes (chunks).
-3. Embed each node and store the vectors in the index.
-4. At query time, embed the question, fetch top-k nodes.
-5. Put the nodes in a prompt and ask the LLM.
+1. Load documents. Each is raw text plus metadata (source file, page number, and so on).
+2. Split into nodes (chunks). A node parser decides where to cut — by sentence, by token count, by markdown heading. The node keeps the parent document's metadata and gets its own id.
+3. Embed each node and store the vectors in the index. A `VectorStoreIndex` is built once from a list of documents (`VectorStoreIndex.from_documents(...)`) and can be persisted so you do not re-embed on every run.
+4. At query time, embed the question, fetch top-k nodes with a retriever (`index.as_retriever(top_k=...)`).
+5. Put the nodes in a prompt and ask the LLM — this is the response synthesizer's job. A retriever plus a synthesizer, wired together, is a query engine (`index.as_query_engine()`): question in, answer out.
 
 ```mermaid
 flowchart LR
@@ -45,43 +45,83 @@ flowchart LR
     R --> S[synthesizer + LLM] --> A[answer]
 ```
 
-**Mapping:** this is the RAG pipeline from [Phase 1](../../01-rag-foundations/README.md) with each stage named. Advanced options (re-ranking, hybrid search) are in [Phase 2](../../02-advanced-rag/README.md).
+**Mapping:** this is the RAG pipeline from [Phase 1](../../01-rag-foundations/README.md) with each stage named. Advanced options (re-ranking, hybrid search) are in [Phase 2](../../02-advanced-rag/README.md). LlamaIndex's contribution over writing this loop by hand is mostly in steps 1–3: many document loaders (PDF, web, Notion, databases), many node-parsing strategies, and several index types beyond plain vector search (keyword, tree, knowledge-graph indexes), all behind the same `as_query_engine()` interface.
+
+**A concrete failure mode:** retrieval that looks like it worked but silently returned the wrong thing. With real embeddings, a question with no good match in the corpus still returns *some* nearest-neighbour nodes — cosine similarity never returns "nothing," only "closer or further." The crude word-overlap stand-in below makes the same failure visible in an even sharper way: a question like "What is the tallest mountain?" shares the stopwords "is" and "the" with an unrelated geography sentence, scores a nonzero overlap, and gets retrieved as if it were relevant. Real embedding-based retrieval is more semantic than raw word overlap, but it has the same shape of problem — a similarity score above zero is not the same as "this document actually answers the question." That is why production systems set a similarity-score cutoff or ask the LLM to say "I don't know" when the retrieved context clearly does not address the question, rather than trusting that top-k always means "relevant."
 
 ### Worked example
 
-The code example below is a tiny stand-in for a query engine. It scores documents by how many words they share with the question, instead of using embeddings. I ran it. Here are the steps.
+The code example below is a runnable, stdlib-only stand-in for LlamaIndex's core classes: `Document` (text + metadata), a `split_into_nodes` function that chunks by sentence (standing in for a real node parser), `VectorStoreIndex` (built via `from_documents`, exposes `as_retriever`/`as_query_engine`), a `Retriever` that scores by shared-word count instead of real embeddings, and a `QueryEngine` combining the retriever with a `ResponseSynthesizer` that assembles a prompt instead of calling an LLM. Full source: [`05-frameworks/code/llamaindex_demo.py`](../code/llamaindex_demo.py), tests in [`test_llamaindex_demo.py`](../code/test_llamaindex_demo.py).
 
-1. Documents: `"Paris is the capital of France."` and `"The Nile is a river in Africa."`
-2. Question: `"capital of France?"`. Its words are `capital`, `of`, `france?`.
-3. Retriever step. Document 1 shares `capital` and `of`, so its score is 2. Document 2 shares only `of`, so its score is 1. (The `?` stays attached to `france?`, so it does not match `france.`. Real engines tokenize better.)
-4. With `k=1`, we keep the top document: the Paris one.
-5. Synthesizer step: it builds this prompt. A real engine would send it to an LLM.
+```python
+class VectorStoreIndex:
+    def __init__(self, nodes):
+        self.nodes = nodes
 
-```text
-Context:
-Paris is the capital of France.
-Question: capital of France?
+    @classmethod
+    def from_documents(cls, documents):
+        return cls(split_into_nodes(documents))
+
+    def as_query_engine(self, top_k=2):
+        return QueryEngine(Retriever(self.nodes, top_k))
+
+
+class Retriever:
+    def __init__(self, nodes, top_k=2):
+        self.nodes, self.top_k = nodes, top_k
+
+    def retrieve(self, query):
+        def overlap(text):
+            return len(set(query.lower().split()) & set(text.lower().split()))
+        scored = sorted(self.nodes, key=lambda n: overlap(n.text), reverse=True)
+        return [n for n in scored[: self.top_k] if overlap(n.text) > 0]
+
+
+class QueryEngine:
+    def __init__(self, retriever):
+        self.retriever = retriever
+
+    def query(self, question):
+        nodes = self.retriever.retrieve(question)
+        if not nodes:
+            return "No relevant context found for this question."
+        context = "\n".join(n.text for n in nodes)
+        return f"Context:\n{context}\nQuestion: {question}"
 ```
 
-So the "retriever" picked the right page, and the "synthesizer" wrapped it into a prompt. For the real library calls, check the current docs for exact imports.
+(The full file also has `Document`, `Node` and `split_into_nodes` — see the linked source for the complete, runnable version with metadata tracking and chunk ids.)
+
+I ran `python 05-frameworks/code/llamaindex_demo.py` against two sample documents (one about Paris/France, one about the Nile). Real, unedited output:
+
+```text
+built 5 nodes from 2 documents
+  node geography.txt#0: 'Paris is the capital of France. France is in Western Europe.'
+  node geography.txt#1: 'The Eiffel Tower is in Paris.'
+  node rivers.txt#0: 'The Nile is a river in Africa.'
+  node rivers.txt#1: 'It flows through Egypt and Sudan.'
+  node rivers.txt#2: 'It is one of the longest rivers in the world.'
+
+Q: What is the capital of France?
+Context:
+Paris is the capital of France. France is in Western Europe.
+Question: What is the capital of France?
+
+Q: Which river flows through Egypt?
+Context:
+It flows through Egypt and Sudan.
+Question: Which river flows through Egypt?
+
+Q: What is the tallest mountain?
+Context:
+Paris is the capital of France. France is in Western Europe.
+Question: What is the tallest mountain?
+```
+
+The first two questions work the way the pipeline is supposed to: the question's content words overlap with the right node's text, that node is retrieved, and the synthesizer wraps it in a prompt. The third question is the failure mode described above, happening for real: "What is the tallest mountain?" has zero *meaningful* overlap with any document, but it shares "is" and "the" with the geography node, so that unrelated node gets retrieved anyway and is handed to the synthesizer as if it were relevant context. A real LLM reading that prompt might notice the mismatch and say "I don't know," but the retrieval step itself gave it bad material to work with — which is exactly why retrieval quality, not just generation quality, needs to be evaluated separately (see "Common mistakes" below).
 
 ## Code example
 
-From scratch, stdlib only: word-overlap retrieval standing in for embeddings.
-
-```python
-docs = ["Paris is the capital of France.", "The Nile is a river in Africa."]
-
-def score(q, d):
-    return len(set(q.lower().split()) & set(d.lower().split()))
-
-def query_engine(question, k=1):
-    top = sorted(docs, key=lambda d: score(question, d), reverse=True)[:k]
-    prompt = "Context:\n" + "\n".join(top) + f"\nQuestion: {question}"
-    return prompt   # a real engine would send this to an LLM
-
-print(query_engine("capital of France?"))
-```
+See the full runnable stand-in above and in [`05-frameworks/code/llamaindex_demo.py`](../code/llamaindex_demo.py) (stdlib only, no `llama-index` install or embedding model needed, run with `python llamaindex_demo.py`).
 
 **In real projects** (`pip install llama-index`, needs an API key for the default models):
 

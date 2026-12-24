@@ -31,11 +31,11 @@ The key idea is that agents are message-passing actors. Control flow comes from 
 
 ## How it works
 
-1. Create agents with roles.
-2. Place them in a team with a turn-taking rule.
-3. Send a task as the first message.
-4. Agents reply in turn. Each sees the shared history.
-5. The run stops on the termination condition.
+1. Create agents. Each is given a name and a way to produce a reply given the shared message history (a real agent calls an LLM here; AutoGen also ships a `UserProxyAgent`/human-proxy that asks a person instead).
+2. Place them in a team with a turn-taking rule — `RoundRobinGroupChat` cycles through agents in a fixed order; AutoGen also has selector-based chats where an LLM picks who speaks next.
+3. Send a task as the first message. This becomes message 0 in the shared history.
+4. Agents reply in turn. Each agent sees the *entire* shared history (not just the last message), so later agents can refer back to anything said earlier.
+5. The run stops when a termination condition fires (a keyword appears, a maximum number of turns is reached, or a human says to stop) — whichever comes first.
 
 ```mermaid
 flowchart LR
@@ -44,45 +44,74 @@ flowchart LR
     R -->|APPROVED| E[stop]
 ```
 
-**Mapping:** this is the multi-agent pattern from [Phase 4](../../04-agentic-ai/README.md), with the shared message history as memory. The reviewer loop is the "critic" or reflection pattern.
+**Mapping:** this is the multi-agent pattern from [Phase 4](../../04-agentic-ai/README.md), with the shared message history as memory. The reviewer loop is the "critic" or reflection pattern. Because every agent reads the same growing history, memory here is cheap to implement (just a list) but expensive to run: each new turn re-sends the whole history to whichever LLM is backing that agent, so cost grows roughly with the square of the number of turns, not linearly.
+
+**A concrete failure mode:** forgetting (or mis-writing) the termination condition. If the keyword check is case-sensitive and the model replies "approved" in lowercase instead of "APPROVED", the chat never stops on its own and keeps running until `max_turns` — silently burning tokens on every turn in between. A safer pattern used in real AutoGen projects is to check termination on a *structured* signal (a specific tool call, or a JSON field like `{"status": "approved"}`) rather than a raw string match in free text, precisely because free-text matching is one typo away from an infinite-feeling loop capped only by your turn limit.
 
 ### Worked example
 
-The code example below has a fake coder and a fake reviewer taking turns. I ran it. The history grows like this:
+The code example below is a runnable, stdlib-only stand-in for AutoGen's conversation model: a `ConversableAgent` class (name plus a reply function given the shared history), a `RoundRobinGroupChat` class (fixed turn order, a termination check, a `max_turns` cap), and a `HumanProxyAgent` that replies from a scripted list instead of calling `input()` so the demo stays deterministic and offline. It is not the real `autogen`/`autogen-agentchat` package — no network, no LLM, no `pip install` — but it mirrors the real classes' documented shape. Full source: [`05-frameworks/code/autogen_demo.py`](../code/autogen_demo.py), tests in [`test_autogen_demo.py`](../code/test_autogen_demo.py).
 
-1. Start: `['write a function']`.
-2. Message 0, coder. No message contains the word "fix", so it adds `code v1`.
-3. Message 1, reviewer. The last message is not `code v2`, so it adds `please fix the bug`.
-4. Message 2, coder. A message now contains "fix", so it adds `code v2`.
-5. Message 3, reviewer. The last message is `code v2`, so it adds `APPROVED`.
-6. The word `APPROVED` is the termination condition, so the chat stops.
+```python
+class ConversableAgent:
+    def __init__(self, name, reply_fn):
+        self.name, self.reply_fn = name, reply_fn
 
-Final history: `['write a function', 'code v1', 'please fix the bug', 'code v2', 'APPROVED']`.
+    def generate_reply(self, history):
+        return self.reply_fn(history)
 
-Without step 6, the loop would only stop at `max_msgs=10`. That is why you always set a termination rule. Check the current docs for exact AutoGen classes, since they changed between versions.
+
+class RoundRobinGroupChat:
+    def __init__(self, agents, termination=lambda m: "APPROVED" in m, max_turns=10):
+        self.agents, self.termination, self.max_turns = agents, termination, max_turns
+
+    def run(self, task):
+        history = [{"sender": "user", "text": task}]
+        for turn in range(self.max_turns):
+            agent = self.agents[turn % len(self.agents)]
+            text = agent.generate_reply([m["text"] for m in history])
+            history.append({"sender": agent.name, "text": text})
+            if self.termination(text):
+                return {"history": history, "turns_used": turn + 1, "stopped_early": True}
+        return {"history": history, "turns_used": self.max_turns, "stopped_early": False}
+```
+
+(The full file also has a `HumanProxyAgent` and three ready-made scenarios — see the linked source.)
+
+I ran `python 05-frameworks/code/autogen_demo.py`. Real, unedited output:
+
+```text
+=== coder/reviewer chat (terminates on APPROVED) ===
+      user: write a function
+     coder: code v1
+  reviewer: please fix the bug
+     coder: code v2
+  reviewer: APPROVED
+turns used: 4, stopped early: True
+
+=== runaway chat (no termination keyword, hits max_turns) ===
+      user: keep checking until you are sure
+ checker-a: let me check again
+ checker-b: let me check again
+ checker-a: let me check again
+ checker-b: let me check again
+turns used: 4, stopped early: False
+
+=== human-in-the-loop chat ===
+      user: write a function, get human sign-off
+     coder: code v1
+     human: looks good
+  reviewer: waiting on human review
+     coder: code v2
+     human: APPROVED
+turns used: 5, stopped early: True
+```
+
+Three things worth noticing in that real output. First, the coder/reviewer chat stops at 4 turns, not the `max_turns=10` ceiling, because `RoundRobinGroupChat.run` checks the termination condition after every single turn, not just at the end. Second, the runaway chat (no agent ever says a termination keyword) runs to exactly `max_turns=4` and reports `stopped_early: False` — this is the chat equivalent of the "no termination condition" mistake below, made concrete. Third, in the human-in-the-loop run, the `human` agent's second turn prints `APPROVED` not because anyone approved anything, but because `HumanProxyAgent` ran out of its scripted answers and fell back to a safety default — a reminder that a scripted/offline stand-in for a human is not the same as an actual person reviewing output, and the real AutoGen `UserProxyAgent` would genuinely block on `input()` there instead.
 
 ## Code example
 
-From scratch, stdlib only. Two fake agents in a round-robin chat with a termination rule:
-
-```python
-def coder(history):
-    return "code v2" if any("fix" in m for m in history) else "code v1"
-
-def reviewer(history):
-    return "APPROVED" if history[-1] == "code v2" else "please fix the bug"
-
-def chat(task, agents, max_msgs=10):
-    history = [task]
-    for i in range(max_msgs):
-        msg = agents[i % len(agents)](history)
-        history.append(msg)
-        if "APPROVED" in msg:
-            break
-    return history
-
-print(chat("write a function", [coder, reviewer]))
-```
+See the full runnable stand-in above and in [`05-frameworks/code/autogen_demo.py`](../code/autogen_demo.py) (stdlib only, no `autogen` install needed, run with `python autogen_demo.py`). It includes three scenarios: a terminating coder/reviewer loop, a runaway loop with no termination keyword, and a human-in-the-loop chat.
 
 **In real projects:** AutoGen is split into layers and its API differs across versions. Read the current docs before writing code: https://microsoft.github.io/autogen/
 
