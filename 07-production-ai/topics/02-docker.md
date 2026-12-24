@@ -35,6 +35,8 @@ RUN pip install ...        (reruns only if the line above changed)
 COPY . .                   any code file changes   <- changes most often, goes last
 ```
 
+**A concrete failure mode:** a real project that starts with the recommended order can still reintroduce the slow-rebuild problem later without anyone noticing, usually by adding a new `COPY` line in the wrong spot. For example, a team adds `COPY config/ /app/config/` right after `FROM` so a later `RUN` step can read a config file during the build — but now *every* build invalidates that `COPY config/`, and because it comes before `COPY requirements.txt`, it also invalidates the dependency-install layer on every commit, even commits that only touch application code and never touch `config/`. The fix is the same rule applied again: order Dockerfile instructions from least-often-changing to most-often-changing, and put each new `COPY`/`ADD` as late as its actual dependents require, not wherever is convenient to write. `docker build --progress=plain` (or `docker history <image>`) shows which layers actually rebuilt on your last build, which is the fastest way to catch an instruction that crept earlier than it needs to be.
+
 ### Worked example
 You build the Dockerfile above for the first time. Every step runs, and each result is saved as a layer.
 
@@ -44,27 +46,56 @@ You then edit only `main.py` and rebuild:
 3. `RUN pip install ...`: its input is unchanged, so it is reused. This is the slow step you just skipped.
 4. `COPY . .`: your code changed, so this layer and everything after it rebuild.
 
-If `COPY . .` came first, step 4's change would invalidate the `pip install` layer too, and every edit would reinstall all packages. The stdlib sketch below shows the same idea: its second line prints `pip install: cached` and `copy code: rebuilt`.
+If `COPY . .` came first, step 4's change would invalidate the `pip install` layer too, and every edit would reinstall all packages. The runnable sketch below is a stdlib-only simulation of exactly this: it is not Docker itself (no `docker` binary, no daemon, no real image), but it hashes each instruction's content the same way the real Docker build cache does, and it reproduces the one rule that matters most and is easiest to forget: **once a layer rebuilds, every layer after it rebuilds too, even if that later layer's own content never changed.** Full source: [`07-production-ai/code/docker_layer_cache_demo.py`](../code/docker_layer_cache_demo.py), tests in [`test_docker_layer_cache_demo.py`](../code/test_docker_layer_cache_demo.py).
 
-## Code example
-Stdlib sketch of the layer-cache idea: a step reruns only if its input hash changes.
+It builds two Dockerfiles twice each — once with dependencies before code (the recommended order) and once with code before dependencies (the common mistake) — then edits only the "code" step and rebuilds, to compare how many layers survive.
 
 ```python
-import hashlib
+class LayerCache:
+    def __init__(self):
+        self._hashes = {}
 
-cache = {}
+    def hash_of(self, content):
+        return hashlib.sha256(content.encode()).hexdigest()
 
-def run_step(name, inputs: str):
-    key = (name, hashlib.sha256(inputs.encode()).hexdigest())
-    if key in cache:
-        return f"{name}: cached"
-    cache[key] = True
-    return f"{name}: rebuilt"
-
-reqs = "fastapi\nuvicorn"
-print(run_step("pip install", reqs), run_step("copy code", "v1"))
-print(run_step("pip install", reqs), run_step("copy code", "v2"))  # code changed only
+    def build(self, steps):
+        results = []
+        chain_broken = False
+        for name, content in steps:
+            h = self.hash_of(content)
+            if not chain_broken and self._hashes.get(name) == h:
+                results.append((name, "cached"))
+            else:
+                self._hashes[name] = h
+                results.append((name, "rebuilt"))
+                chain_broken = True  # everything after a rebuild also rebuilds
+        return results
 ```
+
+I ran `python 07-production-ai/code/docker_layer_cache_demo.py`. Real, unedited output (second-build lines shown; the first, cold-cache build rebuilds all four steps in both scenarios):
+
+```text
+=== dependencies-first (good): second build (after editing only the code) ===
+ cached  FROM
+ cached  COPY requirements.txt
+ cached  RUN pip install
+rebuilt  COPY . .
+dependencies-first (good): 3/4 layers reused on rebuild
+
+=== code-first (bad): second build (after editing only the code) ===
+ cached  FROM
+rebuilt  COPY . .
+rebuilt  COPY requirements.txt
+rebuilt  RUN pip install
+code-first (bad): 1/4 layers reused on rebuild
+
+Same code edit, same dependencies: good order reused 3 layers, bad order reused 1 layer(s).
+```
+
+Reading the bad-order trace: `COPY requirements.txt` and `RUN pip install` did not change one byte between the two builds, yet both show `rebuilt`. That is the cascade rule in action — because `COPY . .` sits earlier in the file and its content changed, the cache treats every step after it as invalidated too, regardless of whether those steps' own inputs are identical. This is exactly why "copy dependencies first" is not a style preference; it is the difference between a multi-minute `pip install` rerunning on every commit or never rerunning at all until `requirements.txt` itself changes.
+
+## Code example
+See the full runnable simulation above and in [`07-production-ai/code/docker_layer_cache_demo.py`](../code/docker_layer_cache_demo.py) (stdlib only, run with `python docker_layer_cache_demo.py`). It is a simplified model of Docker's real build-cache mechanism, not Docker itself — there is no actual image built and no `docker` binary involved.
 
 ### In real projects
 A Dockerfile for a Python API: slim base, dependencies first, non-root user.
