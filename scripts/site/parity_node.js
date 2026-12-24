@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -145,6 +145,12 @@ function run(D, op, a) {
     case 'multi_hop': return GR.multiHop(new GR.TripleStore(a[0]), a[1], a[2]);
     case 'follow_path': return GR.followPath(new GR.TripleStore(a[0]), a[1], a[2]);
     case 'graph_context': return GR.graphContext(a[0], new GR.TripleStore(a[1]), a[2]);
+    // agent_react.py
+    case 'react_tool_specs': return RC.toolSpecs();
+    case 'react_validate_args': return RC.validateArgs(a[0], a[1]);
+    case 'react_dispatch': return RC.dispatch(a[0], a[1]);
+    case 'react_parse': { var p = RC.parse(a[0]); return p.type === 'final' ? ['final', p.answer] : p.type === 'action' ? ['action', p.name, p.args] : ['error', p.message]; }
+    case 'react_run': { var r = RC.runReact(a[0], a[1], a[2]); return [r.answer, r.trace]; }
     default: throw new Error('unknown op ' + op);
   }
 }

@@ -92,7 +92,7 @@ PHASES = {
         builds=["agent.py: a minimal agent", "agent_react.py", "agent_memory.py", "agent_multi.py"],
         demos=["04-agentic-ai/code/agent.py", "04-agentic-ai/code/agent_trace.py", "04-agentic-ai/code/agent_react.py",
                "04-agentic-ai/code/agent_memory.py", "04-agentic-ai/code/agent_multi.py"],
-        labs=["agent", "memory"],
+        labs=["agent", "memory", "reactloop"],
         needs="Phase 3, especially context windows, hallucination and prompting. Python functions, dicts and JSON.",
     ),
     "05": dict(
