@@ -30,6 +30,21 @@ LLM answers can take many seconds. **Streaming** sends the answer in small piece
 4. FastAPI converts the return value to JSON, or streams chunks.
 5. Middleware and logging record latency and errors.
 
+**A concrete failure mode:** a **blocking call inside an `async def` endpoint** stalls the
+whole event loop, not just that one request. FastAPI (via Starlette and `asyncio`) runs every
+`async def` route on a single event loop thread by default. If that route handler calls a
+synchronous, CPU- or IO-bound function directly — a regular `requests.get(...)` instead of an
+async HTTP client, a blocking database driver, `time.sleep(...)`, or a slow synchronous
+tokenizer call — nothing else can run on that worker while it waits, because the event loop is
+cooperatively scheduled and nobody yielded control back to it. The symptom in production is
+unmistakable once you've seen it: one slow or stuck request causes *every other concurrent
+request on that worker* to stall too, even completely unrelated `/health` checks, and it looks
+like your whole service hung rather than one request being slow. The fix is one of: use an
+async-native client (`httpx.AsyncClient` instead of `requests`), or if you must call blocking
+code, run it in FastAPI's thread pool with `await run_in_threadpool(blocking_fn, ...)` (or
+`asyncio.to_thread`), or simply declare the route as plain `def` instead of `async def` —
+FastAPI then runs it in a thread pool automatically, trading a little throughput for safety.
+
 ```mermaid
 sequenceDiagram
   participant C as Client
@@ -50,6 +65,43 @@ A client sends `POST /chat` with the body `{"question": "What is RAG?"}`.
 
 Now the client sends an empty body `{}`. There is no `question`, so validation fails before any model call. The sketch returns `{'status': 422, 'error': 'question must be a non-empty string'}`. Real FastAPI sends a `422` too, with its own error details. No tokens were spent.
 
+The runnable demo below uses the **real** `fastapi`, `starlette` and `pydantic` packages (not a
+simulation) with Starlette's `TestClient`, which drives the app in-process — no `uvicorn`, no
+real network socket, fully deterministic. It builds a `/generate` endpoint for an LLM-serving
+pattern: Pydantic validates `question` (non-empty) and `max_tokens` (1-4096), the handler
+returns an answer immediately, and a `BackgroundTask` logs the request to a list *after* the
+response has already gone out to the client. Full source:
+[`07-production-ai/code/fastapi_generate_demo.py`](../code/fastapi_generate_demo.py), tests in
+[`test_fastapi_generate_demo.py`](../code/test_fastapi_generate_demo.py).
+
+I ran `python 07-production-ai/code/fastapi_generate_demo.py`. Real, unedited output:
+
+```text
+=== POST /generate with a valid body ===
+status: 200
+body: {'answer': '(fake model, max_tokens=50) You asked: What is RAG?', 'max_tokens': 50}
+REQUEST_LOG after the response was received: [{'question': 'What is RAG?', 'answer_len': 51}]
+
+=== POST /generate with an empty question (fails Pydantic validation) ===
+status: 422
+body: {'detail': [{'type': 'string_too_short', 'loc': ['body', 'question'], 'msg': 'String should have at least 1 character', 'input': '', 'ctx': {'min_length': 1}}]}
+
+=== POST /generate with max_tokens too large (fails Pydantic validation) ===
+status: 422
+body: {'detail': [{'type': 'less_than_equal', 'loc': ['body', 'max_tokens'], 'msg': 'Input should be less than or equal to 4096', 'input': 999999, 'ctx': {'le': 4096}}]}
+
+=== GET /health ===
+status: 200
+body: {'status': 'ok'}
+```
+
+Reading the first block: the test client already received the `200` response with the answer
+*before* `REQUEST_LOG` shows the logged entry printed on the next line — but the log entry is
+there, proving `BackgroundTask` really did run after the response was constructed, not before.
+This is the real mechanism behind "log/notify without making the client wait for it": the
+client got their answer at full speed, and the bookkeeping happened afterward on the same
+worker, with zero added latency the client could observe.
+
 ## Code example
 The core idea, stdlib only: validate input, then call a function. This is what FastAPI automates.
 
@@ -63,6 +115,30 @@ def handle_chat(body: dict) -> dict:
 
 print(handle_chat({"question": "What is RAG?"}))
 print(handle_chat({}))
+```
+
+The real demo above, in the same shape as the `/chat` example below:
+
+```python
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
+
+app = FastAPI()
+REQUEST_LOG = []
+
+
+class GenerateRequest(BaseModel):
+    question: str = Field(min_length=1)
+    max_tokens: int = Field(default=300, gt=0, le=4096)
+
+
+@app.post("/generate")
+def generate(req: GenerateRequest):
+    answer = f"(fake model, max_tokens={req.max_tokens}) You asked: {req.question}"
+    task = BackgroundTask(REQUEST_LOG.append, {"question": req.question, "answer_len": len(answer)})
+    return JSONResponse(content={"answer": answer, "max_tokens": req.max_tokens}, background=task)
 ```
 
 ### In real projects
