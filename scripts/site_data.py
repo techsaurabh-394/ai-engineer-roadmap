@@ -66,6 +66,9 @@ LAB_META = {
     "graphrag": dict(title="Graph RAG lab", phase="02", verb="Click a node",
                      blurb="Click any entity, follow 1 to 3 hops of links, and watch the exact facts a graph-RAG system would paste into the prompt.",
                      lessons=["13-knowledge-graph-rag", "14-graphrag"]),
+    "reactloop": dict(title="ReAct loop lab", phase="04", verb="Step through",
+                      blurb="Watch Thought, Action and Observation repeat: change the question, break the tool and watch it recover, or lower the step limit and watch it stop.",
+                      lessons=["react-loop"]),
 }
 
 
@@ -104,6 +107,7 @@ def labs() -> dict:
     rp = load(P1 / "rag_pipeline.py")
     tk = load(P1 / "rag_tokenizer.py")
     gr = load(ROOT / "02-advanced-rag" / "code" / "adv_graph_rag.py")
+    ar = load(ROOT / "04-agentic-ai" / "code" / "agent_react.py")
     att_main = main_globals(P3 / "llm_attention.py")
     vec_main = main_globals(P1 / "rag_vector_math.py")
     e2e_main = main_globals(P3 / "llm_e2e_walkthrough.py")
@@ -132,6 +136,7 @@ def labs() -> dict:
         "block": {"src": "03-llm-concepts/code/llm_block.py"},
         "memory": {"src": "04-agentic-ai/code/agent_memory.py"},
         "graphrag": {"TRIPLES": [list(t) for t in gr.TRIPLES], "src": "02-advanced-rag/code/adv_graph_rag.py"},
+        "reactloop": {"DEMO_SCRIPT": ar.DEMO_SCRIPT, "src": "04-agentic-ai/code/agent_react.py"},
     }
 
 

@@ -821,3 +821,58 @@ def test_graph_rag_demo_printout_is_reproduced():
     assert got[0]["ok"] == gr.find_entities(q, gr.TripleStore(gr.TRIPLES))
     assert got[1]["ok"] == gr.follow_path(gr.TripleStore(gr.TRIPLES), "billing-service", ["owned_by", "managed_by"])
     assert got[2]["ok"] == gr.graph_context(q, gr.TripleStore(gr.TRIPLES))
+
+
+# --------------------------------------------------------------- ReAct loop (agent_react.py)
+def test_react_tool_specs_match_python():
+    ar = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_react.py")
+    check([["react_tool_specs"]], [ar.tool_specs()], exact=True)
+
+
+def test_react_validate_args_matches_python():
+    ar = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_react.py")
+    schema = ar.TOOLS["multiply"]["schema"]
+    arg_sets = [{"a": 2, "b": 3.5}, {"a": 2}, {"a": "2", "b": 3}, {"a": 1, "b": 2, "c": 3}, {"a": True, "b": 2}, "not a dict"]
+    cases = [["react_validate_args", schema, a] for a in arg_sets]
+    want = [ar.validate_args(schema, a) for a in arg_sets]
+    check(cases, want, exact=True)
+
+
+def test_react_dispatch_matches_python():
+    ar = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_react.py")
+    calls = [("multiply", {"a": 6, "b": 7}), ("multiply", {"a": 2, "b": 3.5}), ("nope", {}),
+             ("lookup", {}), ("lookup", {"topic": "FRANCE"}), ("lookup", {"topic": "atlantis"})]
+    cases = [["react_dispatch", name, args] for name, args in calls]
+    want = [ar.dispatch(name, args) for name, args in calls]
+    check(cases, want, exact=True)
+
+
+def test_react_parse_matches_python():
+    ar = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_react.py")
+    texts = ["Thought: x\nFinal Answer: 42", 'Action: lookup\nAction Input: {"topic": "japan"}', "I am just chatting"]
+    cases, want = [], []
+    for t in texts:
+        cases.append(["react_parse", t])
+        want.append(list(ar.parse(t)))
+    check(cases, want, exact=True)
+    # malformed JSON: error TYPE must match, but the exact message text is JS-engine specific (V8 vs CPython)
+    got = js([["react_parse", "Action: lookup\nAction Input: {bad json}"]])[0]
+    py_parsed = ar.parse("Action: lookup\nAction Input: {bad json}")
+    assert got["ok"][0] == py_parsed[0] == "error"
+    assert got["ok"][1].startswith("Action Input is not valid JSON:")
+    assert py_parsed[1].startswith("Action Input is not valid JSON:")
+
+
+def test_react_run_matches_python():
+    ar = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_react.py")
+    scripts = [
+        (ar.DEMO_SCRIPT, "double France?", 5),
+        (["no format here", "Final Answer: ok"], "q", 5),
+        (['Action: lookup\nAction Input: {"topic": "japan"}'], "q", 3),
+    ]
+    cases, want = [], []
+    for replies, question, max_steps in scripts:
+        cases.append(["react_run", replies, question, max_steps])
+        answer, trace = ar.run_react(ar.ScriptedLLM(replies), question, max_steps)
+        want.append([answer, trace])
+    check(cases, want, exact=True)
