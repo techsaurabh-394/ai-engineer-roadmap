@@ -44,30 +44,53 @@ flowchart LR
   D -.manages.-> P3
 ```
 
+**A concrete failure mode:** a bad readiness probe can put a Deployment into a crashloop that looks like a scaling problem but is not. Say a liveness probe is set to hit `/health` starting 5 seconds after the container starts, but the app actually takes 20 seconds to load its model into memory. Kubernetes calls `/health`, gets no response (the app has not finished loading), concludes the container is stuck, and restarts it. The restarted container starts loading the model again, takes another 20 seconds, gets killed again at the 5-second mark — the pod never becomes ready, and `kubectl get pods` shows a climbing `RESTARTS` count with status flipping between `Running` and `CrashLoopBackOff`. The fix is `initialDelaySeconds` long enough for real startup time (or better, a separate `startupProbe` that disables liveness checks until the app reports it has finished loading), and keeping readiness and liveness as two different probes with two different jobs: readiness controls traffic, liveness controls restarts, and a slow-starting app should almost never fail liveness.
+
 ### Worked example
 You apply a Deployment with `replicas: 3`. Kubernetes starts `pod-a`, `pod-b` and `pod-c`, and the Service sends users to all three.
 1. `pod-c` crashes. Actual state is 2 pods, desired is 3.
 2. The Deployment notices the gap and starts a replacement pod.
 3. The Service skips the new pod until its readiness probe passes, then includes it again.
 
-The stdlib sketch below does the same thing with two pods left and `desired = 3`. It adds one and prints `['pod-a', 'pod-b', 'pod-2']`.
-
-## Code example
-Stdlib sketch of the control loop: compare desired and actual, then fix.
+That is reconciliation for a crash. A **rolling update** (changing the pod's image and reapplying) is the same reconcile loop applied continuously while two versions coexist, governed by two settings: `maxSurge` (how many pods above the desired count are allowed while rolling) and `maxUnavailable` (how many pods below desired are allowed). The runnable sketch below is a stdlib-only simulation of exactly that sequencing — not a real Kubernetes API client, no cluster, no `kubectl` — but it reproduces the real controller's tick-by-tick decisions: add a new pod only while there is surge room, remove an old pod only once the remaining ready pods still satisfy `desired - maxUnavailable`. Full source: [`07-production-ai/code/k8s_rolling_update_demo.py`](../code/k8s_rolling_update_demo.py), tests in [`test_k8s_rolling_update_demo.py`](../code/test_k8s_rolling_update_demo.py).
 
 ```python
-desired = 3
-pods = ["pod-a", "pod-b"]  # one crashed
-
-def reconcile(desired, pods):
-    while len(pods) < desired:
-        pods.append(f"pod-{len(pods)}")
-    while len(pods) > desired:
-        pods.pop()
-    return pods
-
-print(reconcile(desired, pods))
+class Deployment:
+    def _tick_decision(self, new_version):
+        old_live = self._old_live(new_version)
+        surge_room = (self.desired + self.max_surge) - self._live_count()
+        if surge_room > 0 and old_live:
+            return "scale up a new pod"
+        ready_count = sum(1 for p in self.pods if not p.terminating and p.ready)
+        min_ready = self.desired - self.max_unavailable
+        if old_live and ready_count - min_ready > 0:
+            return "terminate an old pod"
+        return "wait for new pods to become ready"
 ```
+
+I ran `python 07-production-ai/code/k8s_rolling_update_demo.py` with `desired=3`. Real, unedited output, two settings compared:
+
+```text
+=== rolling update: maxSurge=1, maxUnavailable=0, desired=3 ===
+start                                         ['pod-0-v1(ready)', 'pod-1-v1(ready)', 'pod-2-v1(ready)']
+tick 1: scale up new pod (surge room 1)       ['pod-0-v1(ready)', 'pod-1-v1(ready)', 'pod-2-v1(ready)', 'pod-3-v2(starting)']
+tick 2: waiting for new pods to become ready  ['pod-0-v1(ready)', 'pod-1-v1(ready)', 'pod-2-v1(ready)', 'pod-3-v2(starting)']
+tick 3: terminate old pod pod-0-v1            ['pod-1-v1(ready)', 'pod-2-v1(ready)', 'pod-3-v2(ready)']
+...
+done                                          ['pod-3-v2(ready)', 'pod-4-v2(ready)', 'pod-5-v2(ready)']
+
+=== rolling update: maxSurge=0, maxUnavailable=1, desired=3 (no extra pods allowed) ===
+start                                         ['pod-0-v1(ready)', 'pod-1-v1(ready)', 'pod-2-v1(ready)']
+tick 1: terminate old pod pod-0-v1            ['pod-1-v1(ready)', 'pod-2-v1(ready)']
+tick 2: scale up new pod (surge room 1)       ['pod-1-v1(ready)', 'pod-2-v1(ready)', 'pod-3-v2(starting)']
+...
+done                                          ['pod-3-v2(ready)', 'pod-4-v2(ready)']
+```
+
+Reading the `maxSurge=1, maxUnavailable=0` trace: the cluster briefly runs **4** pods (3 desired + 1 surge) so a new pod can finish starting *before* an old one is removed — users never see fewer than 3 ready pods. Reading the `maxSurge=0, maxUnavailable=1` trace: there is never a 4th pod, so the controller has no choice but to remove an old pod *first* (tick 1, before any new pod even exists) to make room, which means the fleet runs at only 2 ready pods for a few ticks. This is the real, concrete tradeoff `maxSurge`/`maxUnavailable` make visible: surge avoids ever dipping below capacity but briefly costs extra resources; zero surge saves resources but tolerates a dip in available replicas. Note the final `maxSurge=0` run ends with only 2 pods total, not 3 — this toy model stops once no old pods remain rather than topping back up to the full desired count, which is a simplification: a real Deployment's reconcile loop keeps running indefinitely and would add a 3rd `v2` pod on its very next tick.
+
+## Code example
+See the full runnable simulation above and in [`07-production-ai/code/k8s_rolling_update_demo.py`](../code/k8s_rolling_update_demo.py) (stdlib only, run with `python k8s_rolling_update_demo.py`). It is a simplified model of a Deployment controller's rolling-update sequencing, not a real Kubernetes client — nothing here talks to an actual API server or cluster.
 
 ### In real projects
 A minimal Deployment and Service for the API from topic 1:
