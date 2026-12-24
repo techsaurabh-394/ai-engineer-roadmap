@@ -29,11 +29,26 @@ MLflow started with classic machine learning and also has features for LLM apps 
 *It plays on a loop. Read the caption in the box, one step at a time. Want to go at your own pace? [Step through it with Previous and Next](https://techsaurabh-394.github.io/ai-engineer-roadmap/#09-mlflow).*
 
 ## How it works
-1. Start a run.
+1. Start a run (inside an experiment, a named group of related runs).
 2. Log parameters (what you changed).
 3. Log metrics (what you measured).
 4. Log artifacts (files).
-5. Open the UI and compare runs in a table or chart.
+5. End the run, which marks its final status (`FINISHED`, or `FAILED` if something broke).
+6. Open the UI, or call a search API, to compare runs in a table or chart.
+
+**A concrete failure mode:** a run that is started but never explicitly ended stays in the
+`RUNNING` state forever — an **orphaned run**. This happens in real projects when a training
+or evaluation script raises an exception between logging a metric and reaching the `end_run()`
+(or, with the real `mlflow.start_run()` context manager, when a crash or a killed process skips
+the `__exit__` that would normally close it) call lower down, or when a notebook cell is
+re-run without the previous run ever finishing. The run still has whatever metrics it managed
+to log before the failure — including, sometimes, a metric that looks *better* than any
+finished run, because it was computed on a partial or stale evaluation. If your "pick the best
+run" logic naively takes `max()` over every run in the experiment instead of filtering to
+`status=FINISHED`, it will silently promote a run that never actually completed. The fix is the
+same rule MLflow's own `mlflow.search_runs()` encourages: filter by status before comparing,
+and treat any `RUNNING` run older than your longest real training job as a bug to investigate,
+not a result to trust.
 
 ```mermaid
 flowchart LR
@@ -54,35 +69,67 @@ You want to pick a chunk size for a RAG app. You try three sizes on the same 100
 | 2 | 500 | 0.82 |
 | 3 | 800 | 0.76 |
 
-The highest hit rate is 0.82, so run 2 wins. Running the mini-tracker below prints the real result:
+The highest hit rate is 0.82, so run 2 wins. The runnable sketch below is a stdlib-only
+simulation of MLflow's real tracking API shape (`log_param`, `log_metric`, `log_artifact`,
+`start_run`/`end_run`, a `search_runs`/`best_run` query) — it is not the real `mlflow` package,
+there is no tracking server and nothing is written to an `mlruns` folder. Full source:
+[`07-production-ai/code/mlflow_tracker_demo.py`](../code/mlflow_tracker_demo.py), tests in
+[`test_mlflow_tracker_demo.py`](../code/test_mlflow_tracker_demo.py).
+
+I ran `python 07-production-ai/code/mlflow_tracker_demo.py`. Real, unedited output:
 
 ```text
-best: {'chunk_size': 500} {'hit_rate': 0.82}
+=== three tuning runs (all properly ended) ===
+run 1: status=FINISHED params={'chunk_size': 300} metrics={'hit_rate': 0.71}
+run 2: status=FINISHED params={'chunk_size': 500} metrics={'hit_rate': 0.82}
+run 3: status=FINISHED params={'chunk_size': 800} metrics={'hit_rate': 0.76}
+best run: 2 params={'chunk_size': 500} metrics={'hit_rate': 0.82}
+
+=== one run never ended (orphaned RUNNING state) ===
+run 4: status=FINISHED params={'chunk_size': 300} metrics={'hit_rate': 0.71}
+run 5: status=FINISHED params={'chunk_size': 500} metrics={'hit_rate': 0.82}
+run 6: status=RUNNING params={'chunk_size': 999} metrics={'hit_rate': 0.99}
+naive max() over ALL runs picks: run 6 (status=RUNNING, hit_rate=0.99)
+best_run(status=FINISHED) picks: run 5 (status=FINISHED, hit_rate=0.82)
 ```
-Because the parameter was logged next to the metric, you know *which setting* produced 0.82 and can use it again.
+
+Reading the second block: run 6 was started but never ended (its `chunk_size=999` and
+`hit_rate=0.99` are deliberately implausible so you can spot the problem). A naive `max()` over
+every run in the experiment picks run 6 because 0.99 is the highest number — but that run never
+finished, so the 0.99 is not trustworthy. Filtering to `status="FINISHED"` before comparing
+correctly falls back to run 5's real result, 0.82. This is exactly the discipline `end_run()`
+(or the real `with mlflow.start_run():` context manager, which calls it for you automatically
+even on an exception) exists to protect.
 
 ## Code example
-A stdlib mini-tracker with the same shape as MLflow's API:
+See the full runnable simulation above and in
+[`07-production-ai/code/mlflow_tracker_demo.py`](../code/mlflow_tracker_demo.py) (stdlib only,
+run with `python mlflow_tracker_demo.py`). It is a simplified model of MLflow's real tracking
+API, not MLflow itself — there is no `mlflow` import and no tracking server involved. The core
+`Experiment`/`Run` shape:
 
 ```python
-runs = []
-
 class Run:
-    def __init__(self): self.params, self.metrics = {}, {}
+    def __init__(self, experiment_name):
+        self.params, self.metrics, self.artifacts = {}, {}, []
+        self.status = "RUNNING"
+
     def log_param(self, k, v): self.params[k] = v
     def log_metric(self, k, v): self.metrics[k] = v
+    def end_run(self, status="FINISHED"): self.status = status
 
-def fake_eval(chunk_size):
-    return {300: 0.71, 500: 0.82, 800: 0.76}[chunk_size]   # made-up demo scores
 
-for size in (300, 500, 800):
-    run = Run()
-    run.log_param("chunk_size", size)
-    run.log_metric("hit_rate", fake_eval(size))
-    runs.append(run)
+class Experiment:
+    def __init__(self, name): self.name, self.runs = name, []
 
-best = max(runs, key=lambda r: r.metrics["hit_rate"])
-print("best:", best.params, best.metrics)
+    def start_run(self):
+        run = Run(self.name)
+        self.runs.append(run)
+        return run
+
+    def best_run(self, metric_key, status="FINISHED"):
+        candidates = [r for r in self.runs if r.status == status and metric_key in r.metrics]
+        return max(candidates, key=lambda r: r.metrics[metric_key]) if candidates else None
 ```
 
 ### In real projects
@@ -113,6 +160,8 @@ Run `mlflow ui` and open the address it prints to compare runs. By default resul
 - Not logging the code version (Git commit) or prompt version.
 - Running a tracking server with no access control on a public address.
 - Chasing tiny score differences on a very small eval set.
+- Forgetting to end a run (orphaned `RUNNING` state), then comparing runs without filtering
+  by status, which can silently promote an incomplete result.
 
 ## Recap
 
