@@ -14,6 +14,6 @@ PHASE = dict(
             "ft_lora_params.py: LoRA arithmetic and memory", "ft_eval.py: base vs tuned with confidence intervals"],
     demos=["10-fine-tuning/code/ft_decision.py", "10-fine-tuning/code/ft_dataset_prep.py",
            "10-fine-tuning/code/ft_lora_params.py", "10-fine-tuning/code/ft_eval.py"],
-    labs=[],
+    labs=["loraexplorer"],
     needs="Phase 3, especially fine-tuning, quantization and LoRA. Basic Python. No GPU is needed for the code here.",
 )

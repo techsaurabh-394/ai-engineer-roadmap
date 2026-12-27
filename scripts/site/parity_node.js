@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph', 'loraexplorer']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG, loraexplorer: LE } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -158,6 +158,16 @@ function run(D, op, a) {
     }
     // fw_mini_graph.py
     case 'minigraph_run': return MG.runGraph(a[0], a[1], a[2]);
+    // ft_lora_params.py
+    case 'lora_trainable': return LE.loraTrainable(a[0], a[1]);
+    case 'lora_memory': {
+      var total = LE.totalParams(), trainable = LE.loraTrainable(a[0], a[1]);
+      return [LE.fullFtGb(total), LE.loraGb(total, trainable), LE.qloraGb(total, trainable)];
+    }
+    case 'lora_curves': {
+      var cv = LE.simulateCurves(a[0], a[1]);
+      return { train: cv[0], val: cv[1], best_epoch: LE.bestEpoch(cv[1]), early_stop_epoch: LE.earlyStopEpoch(cv[1], a[2]) };
+    }
     default: throw new Error('unknown op ' + op);
   }
 }
