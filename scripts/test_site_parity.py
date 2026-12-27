@@ -876,3 +876,37 @@ def test_react_run_matches_python():
         answer, trace = ar.run_react(ar.ScriptedLLM(replies), question, max_steps)
         want.append([answer, trace])
     check(cases, want, exact=True)
+
+
+# --------------------------------------------------------------- Multi-agent orchestration (agent_multi.py)
+def _decision_approver(decisions):
+    """Build an approver callback from a fixed list of True/False decisions, consumed in order --
+    mirrors how the JS port replays the same list instead of a live human callback."""
+    it = iter(decisions)
+
+    def approver(tool, preview):
+        try:
+            return next(it)
+        except StopIteration:
+            return False
+
+    return approver
+
+
+def test_multiagent_run_matches_python():
+    amu = sd.load(ROOT_CODE / "04-agentic-ai" / "code" / "agent_multi.py")
+    scenarios = [
+        # (goal, decisions, allowed_tools, risky_tools, max_steps, max_revisions)
+        ("agents", [], ("write_text", "add_example", "send_email"), ("send_email",), 10, 2),
+        ("agents and email it", [True], ("write_text", "add_example", "send_email"), ("send_email",), 10, 2),
+        ("agents and email it", [False], ("write_text", "add_example", "send_email"), ("send_email",), 10, 2),
+        ("agents", [], ("write_text", "add_example"), ("send_email",), 10, 2),
+        ("agents", [], ("write_text", "add_example", "send_email"), ("send_email",), 1, 2),
+        ("agents and email it", [True], ("write_text", "add_example", "send_email"), ("send_email",), 1, 2),
+    ]
+    cases, want = [], []
+    for goal, decisions, allowed, risky, max_steps, max_revisions in scenarios:
+        cases.append(["multiagent_run", goal, decisions, list(allowed), list(risky), max_steps, max_revisions])
+        want.append(amu.run_pipeline(goal, _decision_approver(decisions), allowed_tools=allowed,
+                                      risky_tools=risky, max_steps=max_steps, max_revisions=max_revisions))
+    check(cases, want, exact=True)

@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -151,6 +151,11 @@ function run(D, op, a) {
     case 'react_dispatch': return RC.dispatch(a[0], a[1]);
     case 'react_parse': { var p = RC.parse(a[0]); return p.type === 'final' ? ['final', p.answer] : p.type === 'action' ? ['action', p.name, p.args] : ['error', p.message]; }
     case 'react_run': { var r = RC.runReact(a[0], a[1], a[2]); return [r.answer, r.trace]; }
+    // agent_multi.py (functional: pass a fixed decisions list instead of a live approver callback)
+    case 'multiagent_run': {
+      var mr = MA.runPipeline(a[0], a[1], { allowedTools: a[2], riskyTools: a[3], maxSteps: a[4], maxRevisions: a[5] });
+      return { status: mr.status, result: mr.result, log: mr.log };
+    }
     default: throw new Error('unknown op ' + op);
   }
 }
