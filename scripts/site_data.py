@@ -47,7 +47,7 @@ LAB_META = {
                    lessons=["04-redis", "14-cost-optimization", "13-observability", "01-fastapi-for-ai"]),
     "chunking": dict(title="Chunking lab", phase="01", verb="Sliders",
                      blurb="Paste a paragraph, change chunk size and overlap, and see exactly where the cuts land.",
-                     lessons=["chunking", "05-recursive-chunking", "06-semantic-chunking", "08-sliding-window-chunking"]),
+                     lessons=["chunking", "05-recursive-chunking", "06-semantic-chunking", "08-sliding-window-chunking", "07-parent-child-chunking"]),
     "similarity": dict(title="Similarity lab", phase="01", verb="Drag",
                        blurb="Drag two vectors and watch cosine, dot product and distance change, and sometimes disagree.",
                        lessons=["cosine-similarity", "12-euclidean-distance", "13-dot-product", "02-embeddings"]),

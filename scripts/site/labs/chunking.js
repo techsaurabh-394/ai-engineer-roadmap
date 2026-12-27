@@ -15,8 +15,10 @@
         fixed: ['Fixed size', 'Cut every N characters. Neighbours share the overlap, so a sentence cut in half still appears whole in one of them.'],
         sliding: ['Sliding window', 'Windows of N words. Each window starts "stride" words after the last one.'],
         recursive: ['Recursive', 'Split on paragraphs first, then lines, then sentences, then words: only as small as needed to fit the size.'],
-        semantic: ['Semantic (toy)', 'Start a new chunk when a sentence shares too few words with the one before it. Real systems compare embeddings instead of words.']
+        semantic: ['Semantic (toy)', 'Start a new chunk when a sentence shares too few words with the one before it. Real systems compare embeddings instead of words.'],
+        compare: ['Compare all', 'Run all five chunkers on this text at once (fixed, sliding, recursive, semantic, parent-child), using the slider values from the other tabs, and line their stats up side by side.']
       };
+      var PC_PARENT_SIZE = 200, PC_CHILD_SIZE = 80;
 
       var areaId = ui.id('txt');
       var area = h('textarea.textin', { id: areaId, rows: 6, spellcheck: 'false' });
@@ -27,12 +29,15 @@
       var stats = h('p.summary-line', { role: 'status' });
       var map = h('div.chunk-map', { 'aria-hidden': 'true' });
       var list = h('ol.chunk-list');
+      var cmp = h('div.compare-wrap');
       var seg = ui.seg({ label: 'How to cut', options: Object.keys(MODES).map(function (k) { return [k, MODES[k][0]]; }), value: st.mode, onchange: function (v) { st.mode = v; layout(); render(); } });
 
       function layout() {
         ui.clear(sliders);
         modeNote.textContent = MODES[st.mode][1];
-        if (st.mode === 'fixed') {
+        if (st.mode === 'compare') {
+          // no controls: compare mode reuses size/overlap/win/stride/rsize/th from the other tabs.
+        } else if (st.mode === 'fixed') {
           var ov = ui.slider({ label: 'Overlap (characters)', min: 0, max: Math.max(1, st.size - 1), step: 1, value: Math.min(st.overlap, st.size - 1), oninput: function (v) { st.overlap = v; render(); } });
           sliders.appendChild(ui.slider({ label: 'Chunk size (characters)', min: 10, max: 300, step: 5, value: st.size, oninput: function (v) {
             st.size = v; if (st.overlap > v - 1) st.overlap = v - 1; ov.setMax(v - 1, st.overlap); render(); } }));
@@ -50,6 +55,8 @@
       function visible(text) { return text.replace(/\n/g, '↵\n'); }
 
       function render() {
+        if (st.mode === 'compare') { renderCompare(); return; }
+        cmp.hidden = true; stats.hidden = false; map.hidden = false; list.hidden = false;
         var text = st.text, chunks, shared = [], spans = null, total, unit;
         if (st.mode === 'fixed') {
           chunks = R.fixedSizeChunks(text, st.size, st.overlap);
@@ -106,12 +113,84 @@
         if (chunks.length > MAX_CARDS) list.appendChild(h('li.muted', '… and ' + (chunks.length - MAX_CARDS) + ' more chunks. Make the chunks larger to see them all.'));
       }
 
+      /** Compare all mode: run all five chunkers on st.text with the current slider defaults and
+          line up chunk-count / min / max / avg size / % duplicated as one row per chunker.
+          Reuses the same chunk-length maths as render() above, just once per chunker. */
+      function lenStats(chunks) {
+        var lens = chunks.map(function (c) { return py.cp(c).length; });
+        if (!lens.length) return { n: 0, min: 0, max: 0, avg: 0 };
+        var sum = 0; lens.forEach(function (n) { sum += n; });
+        return { n: lens.length, min: Math.min.apply(null, lens), max: Math.max.apply(null, lens), avg: sum / lens.length };
+      }
+      /** duplicated(text, chunks, spans): % of the ORIGINAL text's units stored in more than one chunk. */
+      function dupPct(total, spans) {
+        if (!total || !spans.length) return 0;
+        var stored = 0; spans.forEach(function (sp) { stored += sp[1]; });
+        var seen = {}, covered = 0;
+        spans.forEach(function (sp) { for (var x = sp[0]; x < sp[0] + sp[1]; x++) if (!seen[x]) { seen[x] = 1; covered += 1; } });
+        return Math.max(0, stored - covered) / total * 100;
+      }
+      /** sentencesSplitAcrossBoundaries(sentences, chunks): a simple fact-splitting proxy — count
+          sentences that do not appear whole (start to finish) inside any single chunk. */
+      function sentencesSplit(text, chunks) {
+        var sentences = R.splitSentences(text);
+        if (!sentences.length || !chunks.length) return 0;
+        var n = 0;
+        sentences.forEach(function (s) {
+          var whole = chunks.some(function (c) { return c.indexOf(s) !== -1; });
+          if (!whole) n++;
+        });
+        return n;
+      }
+      function renderCompare() {
+        stats.hidden = true; map.hidden = true; list.hidden = true; cmp.hidden = false;
+        ui.clear(cmp);
+        var text = st.text;
+        if (!py.strip(text)) { cmp.appendChild(h('p.summary-line', 'No chunks: the text is empty.')); return; }
+        var charTotal = py.cp(text).length, wordTotal = py.split(text).length;
+        var fixedChunks = R.fixedSizeChunks(text, st.size, st.overlap);
+        var fixedStep = st.size - st.overlap;
+        var fixedSpans = fixedChunks.map(function (c, i) { return [i * fixedStep, py.cp(c).length]; });
+        var slideChunks = R.slidingWindowChunks(text, st.win, st.stride);
+        var slideSpans = slideChunks.map(function (c, i) { return [i * st.stride, py.split(c).length]; });
+        var recChunks = R.recursiveChunks(text, st.rsize);
+        var semChunks = R.semanticChunks(text, st.th);
+        var pc = R.parentChildChunks(text, PC_PARENT_SIZE, PC_CHILD_SIZE);
+        var childTexts = pc.children.map(function (c) { return c.text; });
+
+        var rows = [
+          { name: 'Fixed size', note: 'size ' + st.size + ', overlap ' + st.overlap, chunks: fixedChunks, dup: dupPct(charTotal, fixedSpans), unit: 'chars', split: sentencesSplit(text, fixedChunks) },
+          { name: 'Sliding window', note: 'window ' + st.win + ', stride ' + st.stride, chunks: slideChunks, dup: dupPct(wordTotal, slideSpans), unit: 'words', split: sentencesSplit(text, slideChunks) },
+          { name: 'Recursive', note: 'target ' + st.rsize + ' chars', chunks: recChunks, dup: 0, unit: 'chars', split: sentencesSplit(text, recChunks) },
+          { name: 'Semantic (toy)', note: 'threshold ' + py.fixed(st.th, 2), chunks: semChunks, dup: 0, unit: 'chars', split: sentencesSplit(text, semChunks) },
+          { name: 'Parent-child', note: 'parent ' + PC_PARENT_SIZE + ', child ' + PC_CHILD_SIZE, chunks: childTexts, dup: 0, unit: 'chars', split: sentencesSplit(text, childTexts),
+            parents: pc.parents.length, children: pc.children.length }
+        ];
+
+        var head = h('tr', h('th', 'Chunker'), h('th', 'Chunks'), h('th', 'Min'), h('th', 'Max'), h('th', 'Avg'), h('th', '% duplicated'), h('th', 'Sentences split'));
+        var body = rows.map(function (r) {
+          var s = lenStats(r.chunks);
+          var countCell = r.parents !== undefined ? (r.parents + ' parents, ' + r.children + ' children') : String(s.n);
+          return h('tr', h('td', h('b', r.name), h('div.muted.small', r.note)),
+            h('td', countCell),
+            h('td', s.n ? s.min + ' ' + r.unit : '—'),
+            h('td', s.n ? s.max + ' ' + r.unit : '—'),
+            h('td', s.n ? py.fixed(s.avg, 0) + ' ' + r.unit : '—'),
+            h('td', r.dup > 0 ? py.fixed(r.dup, 0) + '%' : '0%'),
+            h('td', String(r.split)));
+        });
+        cmp.appendChild(h('p.summary-line', { role: 'status' }, 'Same text, five strategies: ', h('b', String(fixedChunks.length)), ' fixed, ', h('b', String(slideChunks.length)), ' sliding, ',
+          h('b', String(recChunks.length)), ' recursive, ', h('b', String(semChunks.length)), ' semantic, ', h('b', String(pc.children.length)), ' child chunks across ', h('b', String(pc.parents.length)), ' parents.'));
+        cmp.appendChild(h('table.compare-table', h('thead', head), h('tbody', body)));
+        cmp.appendChild(h('p.help', '% duplicated counts ' + '\u2026' + 'how much of the original text is stored in more than one chunk (only fixed size and sliding window overlap by design). "Sentences split" is a simple proxy: how many sentences never appear whole inside a single chunk.'));
+      }
+
       el.appendChild(ui.honest('These chunkers count characters and words. Production systems usually count tokens, and the "semantic" one here compares shared words, not embeddings.', cd.src, ctx.repo));
       el.appendChild(h('div.lab-grid',
         h('div.controls', h('div.control', h('span.lbl', 'How to cut'), seg, modeNote), sliders,
           h('div.control', h('label', { 'for': areaId }, h('span', 'Your text (paste anything)')), area,
             h('button.btn.small.ghost', { type: 'button', style: { 'margin-top': '6px' }, onclick: function () { area.value = cd.SAMPLE; st.text = cd.SAMPLE; render(); } }, icon('redo', 'sm'), 'Use the sample text'))),
-        h('div', stats, map, list)));
+        h('div', stats, map, list, cmp)));
       layout(); render();
     }
   };
@@ -124,7 +203,8 @@
       { el: function () { return el.querySelectorAll('input[type=range]')[1].closest('.control'); }, title: 'Overlap', text: 'Neighbouring chunks share these characters, highlighted in each chunk, so an idea cut in half still appears whole somewhere.' },
       { el: q('.chunk-map'), title: 'Where the cuts land', text: 'Each bar is one chunk across the text. Overlapping bars are text stored twice: more context, more to embed.' },
       { el: q('.seg'), before: mode(2), title: 'Recursive respects structure', text: 'It splits on paragraphs first and only goes smaller when a piece is too big.' },
-      { el: q('textarea'), title: 'Bring your own text', text: 'Paste anything here and every chunker runs on it straight away.' }
+      { el: q('textarea'), title: 'Bring your own text', text: 'Paste anything here and every chunker runs on it straight away.' },
+      { el: q('.seg'), before: mode(4), title: 'Compare all at once', text: 'This tab runs all five chunkers (fixed, sliding, recursive, semantic, parent-child) on the same text and lines up chunk count, size range and how much is duplicated or split, side by side.' }
     ];
   };
 })(typeof self !== 'undefined' ? self : globalThis);

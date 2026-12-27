@@ -575,6 +575,10 @@ table.att-edit td { padding: 3px; min-width: 0; }
 .chunk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
 .chunk { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r1); background: var(--surface); padding: var(--s2) var(--s3); }
 .chunk.c1 { border-left-color: var(--series-2); }
+.compare-wrap table.compare-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.compare-wrap table.compare-table th, .compare-wrap table.compare-table td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.compare-wrap table.compare-table th { color: var(--muted); font-weight: 700; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; }
+.compare-wrap .muted.small { color: var(--muted); font-size: var(--fs-xs); }
 .chunk .hd { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); margin-bottom: 4px; }
 .chunk .txt { font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 1px; box-shadow: inset 0 -2px 0 var(--warn-mark); }
