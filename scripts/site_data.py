@@ -69,6 +69,9 @@ LAB_META = {
     "reactloop": dict(title="ReAct loop lab", phase="04", verb="Step through",
                       blurb="Watch Thought, Action and Observation repeat: change the question, break the tool and watch it recover, or lower the step limit and watch it stop.",
                       lessons=["react-loop"]),
+    "multiagent": dict(title="Multi-agent orchestration lab", phase="04", verb="Approve or reject",
+                       blurb="Watch a planner hand work to a worker and a critic reflection loop, approve or deny the risky step yourself, and set the step guardrail low enough to watch it block the run.",
+                       lessons=["13-multi-agent-systems"]),
 }
 
 
@@ -137,6 +140,7 @@ def labs() -> dict:
         "memory": {"src": "04-agentic-ai/code/agent_memory.py"},
         "graphrag": {"TRIPLES": [list(t) for t in gr.TRIPLES], "src": "02-advanced-rag/code/adv_graph_rag.py"},
         "reactloop": {"DEMO_SCRIPT": ar.DEMO_SCRIPT, "src": "04-agentic-ai/code/agent_react.py"},
+        "multiagent": {"src": "04-agentic-ai/code/agent_multi.py"},
     }
 
 
