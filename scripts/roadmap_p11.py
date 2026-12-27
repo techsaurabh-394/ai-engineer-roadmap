@@ -14,6 +14,6 @@ PHASE = dict(
             "mm_clip_contrastive.py: similarity matrix and InfoNCE", "mm_rag.py: caption plus vector search with rank fusion"],
     demos=["11-multimodal-ai/code/mm_patches.py", "11-multimodal-ai/code/mm_audio.py",
            "11-multimodal-ai/code/mm_clip_contrastive.py", "11-multimodal-ai/code/mm_rag.py"],
-    labs=[],
+    labs=["clipcontrastive"],
     needs="Phase 3 (transformers, attention) and the embeddings lesson from Phase 1. Basic Python and school maths.",
 )
