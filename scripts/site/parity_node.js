@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph', 'loraexplorer', 'clipcontrastive', 'specdecoding']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph', 'loraexplorer', 'clipcontrastive', 'specdecoding', 'agentbudget']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG, loraexplorer: LE, clipcontrastive: CL, specdecoding: SD } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG, loraexplorer: LE, clipcontrastive: CL, specdecoding: SD, agentbudget: AB } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -178,6 +178,8 @@ function run(D, op, a) {
     case 'spec_speedup': return SD.speedup(a[0], a[1], a[2]);
     case 'spec_best_k': return SD.bestK(a[0], a[1], a[2]);
     case 'spec_simulate': return SD.simulate(a[0], a[1], a[2], a[3]);
+    // ae_budget.py
+    case 'agent_budget_run': { const r = AB.runAgent(a[0], a[1], a[2], a[3]); return { stop_reason: r.stopReason, steps_done: r.stepsDone, trace: r.trace }; }
     default: throw new Error('unknown op ' + op);
   }
 }

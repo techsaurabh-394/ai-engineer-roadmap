@@ -1172,3 +1172,76 @@ def test_spec_simulate_averages_to_expected_tokens():
         assert abs(got - want) < 0.1
 
 
+# --------------------------------------------------------------- Agent budgets & loop detection (ae_budget.py)
+def _ab_budget_args(max_steps=20, max_tokens=50_000, max_dollars=1.00):
+    """{max_steps, max_tokens, max_dollars} -> the JS side's budgetArgs object (camelCase keys)."""
+    return {"maxSteps": max_steps, "maxTokens": max_tokens, "maxDollars": max_dollars}
+
+
+def test_agent_budget_run_matches_python_shipped_scenarios():
+    ab = sd.load(ROOT_CODE / "13-agent-engineering" / "code" / "ae_budget.py")
+    same = [("search", {"q": "refund policy"}, 1500, 0.01)] * 30
+    pp = [("read", {"f": "a"}, 1500, 0.01), ("edit", {"f": "a"}, 1500, 0.01)] * 15
+    varied = [("search", {"q": f"query {i}"}, 1500, 0.01) for i in range(30)]
+    pricey = [("big", {"i": i}, 20_000, 0.30) for i in range(10)]
+    ok = [("search", {"q": "a"}, 1000, 0.01), ("read", {"f": "a"}, 1000, 0.01), ("answer", {}, 500, 0.01)]
+
+    scenarios = [
+        (same, ab.Budget()),
+        (pp, ab.Budget()),
+        (varied, ab.Budget(max_steps=20)),
+        (pricey, ab.Budget()),
+        (ok, ab.Budget()),
+    ]
+    cases, want = [], []
+    for script, budget in scenarios:
+        args = _ab_budget_args(budget.max_steps, budget.max_tokens, budget.max_dollars)
+        cases.append(["agent_budget_run", script, args, 6, 3])
+        stop_reason, steps_done = ab.run_agent(script, budget)
+        want_entry = {"stop_reason": stop_reason, "steps_done": steps_done}
+        want.append(want_entry)
+    # Compare stop_reason + steps_done only (exact=True); the JS also returns a richer trace
+    # for the lab UI that the Python side does not produce, so only check keys we asked for.
+    for case, res, w in zip(cases, js(cases), want):
+        assert "ok" in res, f"{case}: JS raised {res.get('err')}"
+        got = res["ok"]
+        assert got["stop_reason"] == w["stop_reason"], f"{case}: {got['stop_reason']!r} != {w['stop_reason']!r}"
+        assert got["steps_done"] == w["steps_done"], f"{case}: {got['steps_done']!r} != {w['steps_done']!r}"
+
+    # Sanity: the real shipped demo (python ae_budget.py) prints exactly these stop reasons.
+    assert ab.run_agent(same, ab.Budget()) == ("loop:repeat", 3)
+    assert ab.run_agent(pp, ab.Budget()) == ("loop:repeat", 5)
+    assert ab.run_agent(varied, ab.Budget(max_steps=20))[0] == "budget:steps"
+    assert ab.run_agent(pricey, ab.Budget())[0] == "budget:tokens"
+    assert ab.run_agent(ok, ab.Budget()) == ("finished", 3)
+
+
+def test_agent_budget_run_matches_python_custom_scripts():
+    ab = sd.load(ROOT_CODE / "13-agent-engineering" / "code" / "ae_budget.py")
+    # Pure-tokens-exceeded case: the 5 shipped scenarios hit a dollar budget via expensive steps,
+    # but never isolate a pure tokens-only tripwire (max_steps/max_dollars generous, max_tokens tight).
+    tokens_only = [("search", {"q": f"q{i}"}, 10_000, 0.001) for i in range(10)]
+    # A script that neither loops, ping-pongs, nor finishes within a tiny step budget alone --
+    # three distinct calls repeating a non-alternating, non-identical pattern (A B C A B C ...).
+    three_cycle = [("a", {}, 10, 0.001), ("b", {}, 10, 0.001), ("c", {}, 10, 0.001)] * 10
+
+    scenarios = [
+        (tokens_only, ab.Budget(max_steps=100, max_tokens=25_000, max_dollars=10.0)),
+        (three_cycle, ab.Budget(max_steps=100, max_tokens=100_000, max_dollars=10.0)),
+    ]
+    cases, want = [], []
+    for script, budget in scenarios:
+        args = _ab_budget_args(budget.max_steps, budget.max_tokens, budget.max_dollars)
+        cases.append(["agent_budget_run", script, args, 6, 3])
+        stop_reason, steps_done = ab.run_agent(script, budget)
+        want.append({"stop_reason": stop_reason, "steps_done": steps_done})
+    for case, res, w in zip(cases, js(cases), want):
+        assert "ok" in res, f"{case}: JS raised {res.get('err')}"
+        got = res["ok"]
+        assert got["stop_reason"] == w["stop_reason"], f"{case}: {got['stop_reason']!r} != {w['stop_reason']!r}"
+        assert got["steps_done"] == w["steps_done"], f"{case}: {got['steps_done']!r} != {w['steps_done']!r}"
+
+    assert ab.run_agent(tokens_only, ab.Budget(max_steps=100, max_tokens=25_000, max_dollars=10.0))[0] == "budget:tokens"
+
+
+

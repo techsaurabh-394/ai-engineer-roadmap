@@ -84,6 +84,9 @@ LAB_META = {
     "specdecoding": dict(title="Speculative decoding lab", phase="12", verb="Slide the acceptance rate",
                          blurb="Slide the draft model's acceptance rate, draft length and draft cost to watch the expected tokens per target pass and wall-clock speed-up change live, see which draft length is best right now, and step through one seeded simulated round token by token.",
                          lessons=["fa-speculative-decoding"]),
+    "agentbudget": dict(title="Agent budget & loop detector lab", phase="13", verb="Play through",
+                        blurb="Replay a scripted sequence of agent tool calls one step at a time and watch step/token/dollar meters fill up against their caps, with a live indicator for repeat-loop and ping-pong detection, until a budget tripwire, a loop detector, or a clean finish stops the run.",
+                        lessons=["ae-budgets-loops"]),
 }
 
 
@@ -157,6 +160,7 @@ def labs() -> dict:
         "loraexplorer": {"src": "10-fine-tuning/code/ft_lora_params.py"},
         "clipcontrastive": {"src": "11-multimodal-ai/code/mm_clip_contrastive.py"},
         "specdecoding": {"src": "12-frontier-ai/code/fa_speculative.py"},
+        "agentbudget": {"src": "13-agent-engineering/code/ae_budget.py"},
     }
 
 
