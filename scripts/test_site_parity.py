@@ -1060,3 +1060,63 @@ def test_lora_curves_match_python():
             tr, va = lp.simulate_curves(epochs, seed=seed)
             want.append({"train": tr, "val": va, "best_epoch": lp.best_epoch(va), "early_stop_epoch": lp.early_stop_epoch(va, patience=2)})
     check(cases, want, exact=False)  # math.exp/pow can differ in the last bit between CPython and V8
+
+
+# --------------------------------------------------------------- mm_clip_contrastive.py
+def test_clip_similarity_matches_python():
+    cl = sd.load(ROOT_CODE / "11-multimodal-ai" / "code" / "mm_clip_contrastive.py")
+    cases, want = [], []
+    cases.append(["clip_similarity", cl.TOY_IMAGES, cl.TOY_TEXTS])
+    want.append(cl.similarity_matrix(cl.TOY_IMAGES, cl.TOY_TEXTS))
+    check(cases, want, exact=True)
+
+
+def test_clip_info_nce_matches_python_at_several_temperatures():
+    cl = sd.load(ROOT_CODE / "11-multimodal-ai" / "code" / "mm_clip_contrastive.py")
+    sim = cl.similarity_matrix(cl.TOY_IMAGES, cl.TOY_TEXTS)
+    cases, want = [], []
+    for t in (1.0, 0.5, 0.07, 0.1):
+        cases.append(["clip_info_nce", cl.TOY_IMAGES, cl.TOY_TEXTS, t])
+        want.append(cl.info_nce(sim, t))
+    check(cases, want, exact=False)  # math.exp/log paths
+
+
+def test_clip_zero_shot_matches_python():
+    cl = sd.load(ROOT_CODE / "11-multimodal-ai" / "code" / "mm_clip_contrastive.py")
+    cases, want = [], []
+    for img in cl.TOY_IMAGES:
+        cases.append(["clip_zero_shot", img, cl.TOY_TEXTS])
+        pred, scores = cl.zero_shot(img, cl.TOY_TEXTS)
+        want.append([pred, scores])
+    check(cases, want, exact=False)  # involves l2 normalisation (sqrt)
+
+
+def test_clip_make_pairs_matches_python_at_several_noise_levels():
+    cl = sd.load(ROOT_CODE / "11-multimodal-ai" / "code" / "mm_clip_contrastive.py")
+    cases, want = [], []
+    for noise in (2.0, 1.0, 0.5, 0.1):
+        cases.append(["clip_make_pairs", 3, 8, 3, noise])
+        im, tx = cl.make_pairs(3, 8, seed=3, noise=noise)
+        want.append([im, tx])
+    check(cases, want, exact=False)  # random.gauss uses sqrt/log/cos/sin
+
+
+def test_clip_make_pairs_and_info_nce_loss_drops_with_less_noise():
+    cl = sd.load(ROOT_CODE / "11-multimodal-ai" / "code" / "mm_clip_contrastive.py")
+    cases, want = [], []
+    for noise in (2.0, 1.0, 0.5, 0.1):
+        im, tx = cl.make_pairs(3, 8, seed=3, noise=noise)
+        sim = cl.similarity_matrix(im, tx)
+        loss = cl.info_nce(sim, 0.1)
+        got = js([["clip_make_pairs", 3, 8, 3, noise]])[0]
+        assert "ok" in got, got
+        js_im, js_tx = got["ok"]
+        sim_loss_case = js([["clip_info_nce", js_im, js_tx, 0.1]])[0]
+        assert "ok" in sim_loss_case
+        assert abs(sim_loss_case["ok"] - loss) < 1e-9
+        want.append(loss)
+        cases.append(("noise", noise))
+    # confirm loss decreases monotonically as noise decreases (the lesson's real finding)
+    for i in range(1, len(want)):
+        assert want[i] < want[i - 1]
+

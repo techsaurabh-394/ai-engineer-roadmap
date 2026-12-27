@@ -97,7 +97,7 @@
       if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
     }
     mt[0] = 0x80000000;
-    this.mt = mt; this.idx = N;
+    this.mt = mt; this.idx = N; this.gaussNext = null;
   }
   Random.prototype.u32 = function () {
     var mt = this.mt, N = 624, M = 397, y, kk;
@@ -125,6 +125,21 @@
     var x = this.random() * total, lo = 0, hi = population.length - 1;   // bisect_right(cum, x, 0, hi)
     while (lo < hi) { var mid = (lo + hi) >> 1; if (x < cum[mid]) hi = mid; else lo = mid + 1; }
     return population[lo];
+  };
+  /** random.gauss(mu, sigma): CPython's gauss() keeps a cached second Box-Muller value
+      (self.gauss_next) across calls on the SAME Random instance, independent of .random(). */
+  Random.prototype.gauss = function (mu, sigma) {
+    if (mu === undefined) mu = 0.0;
+    if (sigma === undefined) sigma = 1.0;
+    var z = this.gaussNext;
+    this.gaussNext = null;
+    if (z === null) {
+      var x2pi = this.random() * 2.0 * Math.PI;
+      var g2rad = Math.sqrt(-2.0 * Math.log(1.0 - this.random()));
+      z = Math.cos(x2pi) * g2rad;
+      this.gaussNext = Math.sin(x2pi) * g2rad;
+    }
+    return mu + z * sigma;
   };
 
   AIER.py = { isSpace: isSpace, strip: strip, split: split, cp: cp, sum: sum, fixed: fixed, fixedw: fixedw, signed: signed, round: round, repr: repr, Random: Random, WS: WS };

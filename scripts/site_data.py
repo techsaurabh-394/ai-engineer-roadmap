@@ -78,6 +78,9 @@ LAB_META = {
     "minigraph": dict(title="Mini graph lab", phase="05", verb="Step through",
                       blurb="Watch a tiny LangGraph-style state machine walk from node to node: the shipped write/review revision loop, a straight-line pipeline, and a broken router that trips the max_steps safety valve.",
                       lessons=["02-langgraph"]),
+    "clipcontrastive": dict(title="CLIP contrastive learning lab", phase="11", verb="Slide the temperature",
+                            blurb="Watch a 3x3 image-text cosine-similarity heatmap, slide the InfoNCE temperature to see the loss and softmax row probabilities change, make matched pairs more or less noisy to watch the loss move, and run zero-shot classification on a toy image.",
+                            lessons=["mm-multimodal-embeddings-and-clip"]),
 }
 
 
@@ -149,6 +152,7 @@ def labs() -> dict:
         "multiagent": {"src": "04-agentic-ai/code/agent_multi.py"},
         "minigraph": {"src": "05-frameworks/code/fw_mini_graph.py"},
         "loraexplorer": {"src": "10-fine-tuning/code/ft_lora_params.py"},
+        "clipcontrastive": {"src": "11-multimodal-ai/code/mm_clip_contrastive.py"},
     }
 
 
