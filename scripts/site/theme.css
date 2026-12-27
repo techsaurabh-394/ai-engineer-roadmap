@@ -926,3 +926,12 @@ dl.state { margin: 0; display: grid; gap: var(--s2); } dl.state div { display: f
 .ev .args { font-size: var(--fs-xs); color: var(--muted); margin-right: 6px; }
 .ev .meta { font-size: var(--fs-xs); color: var(--muted); }
 
+/* inline per-lesson quiz widget (reuses .chip/.row-btns/.btn vocabulary from the quiz page) */
+.lesson-quiz { margin-top: var(--s5); }
+.lq-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
+.lq-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: var(--fs-sm); }
+.lq-q { font-weight: 650; font-size: var(--fs-md); margin: 0 0 var(--s3); }
+.lq-a { font-size: var(--fs-sm); color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r2); padding: var(--s3); margin-bottom: var(--s3); }
+.lq-more { font-size: var(--fs-xs); color: var(--muted); margin-top: var(--s3); }
+
+
