@@ -15,6 +15,6 @@ PHASE = dict(
             "fa_distill.py: soft targets and a data filter", "fa_evals.py: pass@k, bootstrap, contamination"],
     demos=["12-frontier-ai/code/fa_reasoning.py", "12-frontier-ai/code/fa_context.py", "12-frontier-ai/code/fa_speculative.py",
            "12-frontier-ai/code/fa_preference.py", "12-frontier-ai/code/fa_distill.py", "12-frontier-ai/code/fa_evals.py"],
-    labs=[],
+    labs=["specdecoding"],
     needs="Phases 3 and 8, especially attention, the KV cache and fine-tuning. Basic Python and school maths. No GPU or API key is needed.",
 )

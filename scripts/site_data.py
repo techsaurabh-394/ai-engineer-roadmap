@@ -81,6 +81,9 @@ LAB_META = {
     "clipcontrastive": dict(title="CLIP contrastive learning lab", phase="11", verb="Slide the temperature",
                             blurb="Watch a 3x3 image-text cosine-similarity heatmap, slide the InfoNCE temperature to see the loss and softmax row probabilities change, make matched pairs more or less noisy to watch the loss move, and run zero-shot classification on a toy image.",
                             lessons=["mm-multimodal-embeddings-and-clip"]),
+    "specdecoding": dict(title="Speculative decoding lab", phase="12", verb="Slide the acceptance rate",
+                         blurb="Slide the draft model's acceptance rate, draft length and draft cost to watch the expected tokens per target pass and wall-clock speed-up change live, see which draft length is best right now, and step through one seeded simulated round token by token.",
+                         lessons=["fa-speculative-decoding"]),
 }
 
 
@@ -153,6 +156,7 @@ def labs() -> dict:
         "minigraph": {"src": "05-frameworks/code/fw_mini_graph.py"},
         "loraexplorer": {"src": "10-fine-tuning/code/ft_lora_params.py"},
         "clipcontrastive": {"src": "11-multimodal-ai/code/mm_clip_contrastive.py"},
+        "specdecoding": {"src": "12-frontier-ai/code/fa_speculative.py"},
     }
 
 

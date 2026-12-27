@@ -1120,3 +1120,55 @@ def test_clip_make_pairs_and_info_nce_loss_drops_with_less_noise():
     for i in range(1, len(want)):
         assert want[i] < want[i - 1]
 
+
+# --------------------------------------------------------------- fa_speculative.py
+def test_spec_expected_tokens_matches_python():
+    fs = sd.load(ROOT_CODE / "12-frontier-ai" / "code" / "fa_speculative.py")
+    cases, want = [], []
+    for a in (0.0, 0.3, 0.5, 0.7, 0.9, 0.99, 1.0):
+        for k in (1, 2, 4, 8, 16):
+            cases.append(["spec_expected", a, k])
+            want.append(fs.expected_tokens_per_pass(a, k))
+    check(cases, want, exact=True)  # pure +-*/pow of small ints, no exp/log
+
+
+def test_spec_speedup_matches_python():
+    fs = sd.load(ROOT_CODE / "12-frontier-ai" / "code" / "fa_speculative.py")
+    cases, want = [], []
+    for a in (0.3, 0.5, 0.7, 0.9):
+        for k in (1, 2, 4, 8, 16):
+            for draft_cost in (0.05, 0.1, 0.25, 0.4):
+                cases.append(["spec_speedup", a, k, draft_cost])
+                want.append(fs.speedup(a, k, draft_cost))
+    check(cases, want, exact=True)
+
+
+def test_spec_best_k_matches_python():
+    fs = sd.load(ROOT_CODE / "12-frontier-ai" / "code" / "fa_speculative.py")
+    cases, want = [], []
+    for a in (0.3, 0.5, 0.7, 0.9, 0.99):
+        for draft_cost in (0.05, 0.1, 0.25, 0.4):
+            cases.append(["spec_best_k", a, draft_cost, 16])
+            want.append(fs.best_k(a, draft_cost, kmax=16))
+    check(cases, want, exact=True)
+
+
+def test_spec_simulate_matches_python_exact_seeded_walk():
+    fs = sd.load(ROOT_CODE / "12-frontier-ai" / "code" / "fa_speculative.py")
+    cases, want = [], []
+    for a in (0.3, 0.5, 0.7, 0.9):
+        for k in (1, 4, 8):
+            for seed in (0, 1, 7):
+                cases.append(["spec_simulate", a, k, 1000, seed])
+                want.append(fs.simulate(a, k, 1000, seed=seed))
+    check(cases, want, exact=True)  # deterministic seeded random walk, no exp/log
+
+
+def test_spec_simulate_averages_to_expected_tokens():
+    fs = sd.load(ROOT_CODE / "12-frontier-ai" / "code" / "fa_speculative.py")
+    for a in (0.5, 0.7, 0.9):
+        got = js([["spec_simulate", a, 4, 2000, 0]])[0]["ok"]
+        want = fs.expected_tokens_per_pass(a, 4)
+        assert abs(got - want) < 0.1
+
+
