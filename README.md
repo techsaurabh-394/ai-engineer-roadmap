@@ -10,13 +10,13 @@
   <a href="https://github.com/techsaurabh-394/ai-engineer-roadmap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/techsaurabh-394/ai-engineer-roadmap/ci.yml?style=flat&label=CI" alt="CI status"/></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="MIT license"/></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white" alt="Python 3.10 or newer"/>
-  <img src="https://img.shields.io/badge/topics-144-2DD4BF?style=flat" alt="144 topics"/>
+  <img src="https://img.shields.io/badge/topics-145-2DD4BF?style=flat" alt="145 topics"/>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat" alt="PRs welcome"/></a>
   <a href="https://github.com/techsaurabh-394/ai-engineer-roadmap"><img src="https://img.shields.io/github/stars/techsaurabh-394/ai-engineer-roadmap?style=flat&logo=github&color=6ea8fe" alt="GitHub stars"/></a>
   <a href="https://github.com/techsaurabh-394/ai-engineer-roadmap/commits/main"><img src="https://img.shields.io/github/last-commit/techsaurabh-394/ai-engineer-roadmap?style=flat" alt="Last commit"/></a>
 </p>
 
-**144 topics in 12 phases (Phase 0 to 11)**, each explained in plain English with an everyday analogy, a diagram, Python code, 3 interview questions and links to the original papers or official docs. If you know basic Python, you can start today. The demo scripts run offline with no API key.
+**145 topics in 12 phases (Phase 0 to 11)**, each explained in plain English with an everyday analogy, a diagram, Python code, 3 interview questions and links to the original papers or official docs. If you know basic Python, you can start today. The demo scripts run offline with no API key.
 
 ![The 12 phases from zero to production, with topic counts](assets/learning-path.svg)
 
@@ -89,13 +89,13 @@ Hard ideas are easier to follow when you can watch them. This animation plays on
 
 ![Animated RAG pipeline: documents, chunks, vectors, store, retrieve, generate](assets/anim/rag-flow.svg)
 
-**Live at [mernstackdev.com/ai-roadmap](https://mernstackdev.com/ai-roadmap/)** (interactive lessons, labs and quizzes). Press **Ctrl/Cmd + K** to jump to any lesson, or open **[All topics](https://mernstackdev.com/ai-roadmap/#topics)** to filter all 144 lessons by phase, level and status.
+**Live at [mernstackdev.com/ai-roadmap](https://mernstackdev.com/ai-roadmap/)** (interactive lessons, labs and quizzes). Press **Ctrl/Cmd + K** to jump to any lesson, or open **[All topics](https://mernstackdev.com/ai-roadmap/#topics)** to filter all 145 lessons by phase, level and status.
 
-**An animation for every one of the 144 topics** (141 animations; a few topics share one). Open the **[interactive viewer](https://mernstackdev.com/ai-roadmap/)** to step through them with Previous, Play and Next, search by name, or jump straight to a topic. The same animations are in the [animation gallery](docs/animations.md) and in the **Watch it** block at the top of each topic page.
+**An animation for every one of the 145 topics** (142 animations; a few topics share one). Open the **[interactive viewer](https://mernstackdev.com/ai-roadmap/)** to step through them with Previous, Play and Next, search by name, or jump straight to a topic. The same animations are in the [animation gallery](docs/animations.md) and in the **Watch it** block at the top of each topic page.
 
 **Read it, not just watch it:** every lesson on the [interactive viewer](https://mernstackdev.com/ai-roadmap/) now shows the full topic text under the animation: what it is, how it works, the formulas, worked examples with numbers, diagrams, code you can copy, and the interview questions.
 
-**Test yourself:** the [interactive quizzes](https://mernstackdev.com/ai-roadmap/quiz/) turn the 158 checkpoint questions of all twelve phases into flash cards. Think of your own answer, reveal the real one, mark "I knew it" or "Not yet", and review the ones you missed. Your progress stays in your browser only.
+**Test yourself:** the [interactive quizzes](https://mernstackdev.com/ai-roadmap/quiz/) turn the 161 checkpoint questions of all twelve phases into flash cards. Think of your own answer, reveal the real one, mark "I knew it" or "Not yet", and review the ones you missed. Your progress stays in your browser only.
 
 ## The big picture
 
@@ -148,14 +148,14 @@ Legend: 🟢 beginner · 🟡 intermediate · 🔴 advanced.
 | 2 Advanced RAG | 21 | 0 | 10 | 11 | 0 / 21 |
 | 3 LLM Concepts | 26 | 7 | 14 | 5 | 0 / 26 |
 | 4 Agentic AI | 16 | 5 | 8 | 3 | 0 / 16 |
-| 5 Frameworks | 8 | 2 | 4 | 2 | 0 / 8 |
+| 5 Frameworks | 9 | 2 | 5 | 2 | 0 / 9 |
 | 6 MCP | 7 | 2 | 4 | 1 | 0 / 7 |
 | 7 Production AI | 15 | 2 | 12 | 1 | 0 / 15 |
 | 8 Fine-tuning | 7 | 1 | 4 | 2 | 0 / 7 |
 | 9 Multimodal AI | 7 | 0 | 5 | 2 | 0 / 7 |
 | 10 Frontier AI Engineering | 6 | 0 | 2 | 4 | 0 / 6 |
 | 11 Agent Engineering | 6 | 0 | 1 | 5 | 0 / 6 |
-| **Total** | **144** | **32** | **74** | **38** | **0 / 144** |
+| **Total** | **145** | **32** | **75** | **38** | **0 / 145** |
 
 ### Phase 0 — ML Foundations (optional warm-up)
 
@@ -282,6 +282,7 @@ Legend: 🟢 beginner · 🟡 intermediate · 🔴 advanced.
 - [ ] 🔴 [AutoGen](05-frameworks/topics/06-autogen.md)
 - [ ] 🔴 [DSPy](05-frameworks/topics/07-dspy.md)
 - [ ] 🟡 [Haystack](05-frameworks/topics/08-haystack.md)
+- [ ] 🟡 [Framework vs raw code](05-frameworks/topics/09-framework-vs-raw-code.md)
 
 ### Phase 6 — MCP (Model Context Protocol)
 
@@ -367,15 +368,15 @@ Legend: 🟢 beginner · 🟡 intermediate · 🔴 advanced.
 | [08-interview-prep](08-interview-prep/README.md) | 43 curated questions plus 4 system-design prompts, in 5 files |
 | [09-projects](09-projects/README.md) | Portfolio project ideas from beginner to advanced |
 | [docs/what-is-ai-engineering.md](docs/what-is-ai-engineering.md) | A 5-minute, no-code explanation of the whole field for complete beginners |
-| [docs/learning-paths.md](docs/learning-paths.md) | Five day-by-day plans with reading times: RAG app, agents and MCP, all 144 topics in 12 weeks, interview week |
+| [docs/learning-paths.md](docs/learning-paths.md) | Five day-by-day plans with reading times: RAG app, agents and MCP, all 145 topics in 12 weeks, interview week |
 | [docs/practice.md](docs/practice.md) | 61 practice questions with answers: warm-up, calculations, run-the-demo and design scenarios, plus build challenges |
-| [Interactive quizzes](https://mernstackdev.com/ai-roadmap/quiz/) | The 158 phase checkpoint questions as flash cards with progress tracking; built from the phase READMEs by `scripts/build_quiz.py` |
-| [docs/animations.md](docs/animations.md) | Gallery of all 141 animated explainers, one for every topic; the [interactive viewer](https://mernstackdev.com/ai-roadmap/) adds Previous, Play and Next |
+| [Interactive quizzes](https://mernstackdev.com/ai-roadmap/quiz/) | The 161 phase checkpoint questions as flash cards with progress tracking; built from the phase READMEs by `scripts/build_quiz.py` |
+| [docs/animations.md](docs/animations.md) | Gallery of all 142 animated explainers, one for every topic; the [interactive viewer](https://mernstackdev.com/ai-roadmap/) adds Previous, Play and Next |
 | [docs/how-to-study.md](docs/how-to-study.md) | A study routine: pace, and what to do for each topic |
 | [docs/glossary.md](docs/glossary.md) | Plain-English definitions of the key terms |
 | `*/code/` | Runnable, tested demos for every phase (see "What you'll need") |
 
-Interview questions in total: **433** at the end of the 144 topic pages (3 each, plus a 4th on AI Security), plus the 43 + 4 in `08-interview-prep`.
+Interview questions in total: **436** at the end of the 145 topic pages (3 each, plus a 4th on AI Security), plus the 43 + 4 in `08-interview-prep`.
 
 ## What makes this different
 - **Plain English first.** Every term is defined where it first appears.
@@ -392,7 +393,7 @@ ai-engineer-roadmap/
 ├── 02-advanced-rag/      21 topics + code/
 ├── 03-llm-concepts/      26 topics + code/
 ├── 04-agentic-ai/        16 topics + code/
-├── 05-frameworks/        8 topics + code/
+├── 05-frameworks/        9 topics + code/
 ├── 06-mcp/               7 topics + code/ (incl. a TypeScript MCP server)
 ├── 07-production-ai/     15 topics + code/
 ├── 08-interview-prep/    questions and answers

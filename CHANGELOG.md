@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 
 ## [Unreleased]
 
+### Added
+
+- **Phase 5 · "Framework vs raw code"** (`05-frameworks/topics/09-framework-vs-raw-code.md`): a direct side-by-side
+  comparison of the same small task (fetch then summarize) written with no framework versus with this phase's own
+  pipe-syntax demo (`fw_mini_chain.py`), plus a raw-retry-loop vs retry-decorator comparison, and a concrete decision
+  rule (reach for a framework once a task needs 3+ of: branching, retries, observability, swappable providers,
+  multi-agent coordination). One new animation, 3 new interview questions. The roadmap now has 145 topics, 142
+  animations and 161 checkpoint questions.
+
 ### Changed
 
 - **Light by default.** A first visit opens in the light theme, whatever the device's setting, and so do visitors without

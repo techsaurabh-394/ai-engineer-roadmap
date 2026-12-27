@@ -21,8 +21,9 @@ Every framework here packages patterns you can already write by hand. Learning t
 | 6 | AutoGen | Advanced | [06-autogen.md](topics/06-autogen.md) |
 | 7 | DSPy | Advanced | [07-dspy.md](topics/07-dspy.md) |
 | 8 | Haystack | Intermediate | [08-haystack.md](topics/08-haystack.md) |
+| 9 | Framework vs raw code | Intermediate | [09-framework-vs-raw-code.md](topics/09-framework-vs-raw-code.md) |
 
-**Learning order:** 1 → 2 → 3 → 4 first (the most common). Then 5 → 6 for multi-agent ideas, 7 for prompt optimization, and 8 for production search pipelines.
+**Learning order:** 1 → 2 → 3 → 4 first (the most common). Then 5 → 6 for multi-agent ideas, 7 for prompt optimization, 8 for production search pipelines, and 9 last to decide when any of this is worth using at all.
 
 ## Framework comparison
 
@@ -100,6 +101,12 @@ No network, API keys or installs are needed beyond pytest. The real framework sn
    <details><summary>Answer</summary>Otherwise agents may talk indefinitely and burn tokens.</details>
 10. **How do you protect yourself from API churn?**
     <details><summary>Answer</summary>Keep framework code thin and behind your own functions, pin versions, and read the current docs, not old tutorials.</details>
+11. **Give one concrete reason to skip a framework for a two-step pipeline.**
+    <details><summary>Answer</summary>At two steps there's usually no branching, no need for cross-step retries or tracing, and no provider to swap — the framework's abstraction only adds a layer to debug through with nothing yet to show for it.</details>
+12. **What's the decision rule for when a framework earns its added dependency?**
+    <details><summary>Answer</summary>When the task needs three or more of: branching between paths, automatic retries, built-in tracing/observability, easily swappable providers, or multi-agent coordination. One or two of these are still cheap to hand-roll.</details>
+13. **Why is `fw_mini_chain.py` described as a "teaching stand-in" rather than a real framework?**
+    <details><summary>Answer</summary>It reproduces LangChain's pipe-operator idea in a few lines of stdlib Python to show the pattern, but it has no retries, streaming, tracing, or provider integrations — the things a real framework adds on top of the same core idea.</details>
 
 Interview practice: [Agents and MCP answers](../08-interview-prep/03-agents-and-mcp.md).
 

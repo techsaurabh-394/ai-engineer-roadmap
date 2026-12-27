@@ -226,6 +226,15 @@
   "How do you protect yourself from API churn?": [
    "05-langchain-flow"
   ],
+  "Give one concrete reason to skip a framework for a two-step pipeline.": [
+   "09-framework-vs-raw-code"
+  ],
+  "What's the decision rule for when a framework earns its added dependency?": [
+   "09-framework-vs-raw-code"
+  ],
+  "Why is fw_mini_chain.py described as a \"teaching stand-in\" rather than a real framework?": [
+   "09-framework-vs-raw-code"
+  ],
   "What problem does MCP solve?": [
    "mcp-flow"
   ],

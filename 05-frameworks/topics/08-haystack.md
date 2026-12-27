@@ -136,4 +136,4 @@ If you remember only three things:
 
 - https://docs.haystack.deepset.ai/
 
-**Prev:** [DSPy](07-dspy.md) · **Next:** [Phase 6 — MCP](../../06-mcp/README.md) · **Back to phase:** [Phase 5](../README.md)
+**Prev:** [DSPy](07-dspy.md) · **Next:** [Framework vs raw code](09-framework-vs-raw-code.md) · **Back to phase:** [Phase 5](../README.md)
