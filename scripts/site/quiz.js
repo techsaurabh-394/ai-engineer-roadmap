@@ -10,34 +10,16 @@
   D.phases.forEach(function (p) { PHASE[p.dir] = p; });
 
   // ---------------------------------------------------------------- stored progress
-  var KEY = 'aier-quiz-v2', OLD_KEY = 'aier-quiz-v1';
-  var DAYS = [0, 1, 2, 4, 8, 16];                    // box n comes back after DAYS[n] days
-  function today() { var d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); }
-  var st = ui.store.get(KEY, null);
-  if (!st || typeof st !== 'object' || !st.cards) {
-    st = { cards: {} };
-    var old = ui.store.get(OLD_KEY, null);            // the first version stored {question index: 'k' | 'n'}
-    if (old && typeof old === 'object') {
-      Object.keys(old).forEach(function (i) {
-        var q = Q[Number(i)];
-        if (!q) return;
-        if (old[i] === 'k') st.cards[q.id] = { box: 2, due: today() + DAYS[2], seen: 1, right: 1, last: 'k' };
-        else if (old[i] === 'n') st.cards[q.id] = { box: 1, due: today(), seen: 1, right: 0, last: 'n' };
-      });
-    }
-  }
-  function save() { ui.store.set(KEY, st); }
-  function rec(id) { return st.cards[id] || null; }
-  function status(id) { var r = rec(id); return !r ? 'new' : r.last === 'k' ? 'known' : 'review'; }
-  function isDue(id) { var r = rec(id); return !!r && r.due <= today(); }
-  function grade(id, knew) {
-    var r = rec(id) || { box: 1, due: 0, seen: 0, right: 0, last: null };
-    r.seen += 1;
-    if (knew) { r.right += 1; r.box = Math.min(5, r.box + 1); r.last = 'k'; r.due = today() + DAYS[r.box]; }
-    else { r.box = 1; r.last = 'n'; r.due = today(); }
-    st.cards[id] = r; save();
-    return r;
-  }
+  // The Leitner-box storage/scoring itself lives in core/quizshared.js (AIER.quizShared), the one
+  // source of truth shared with the inline per-lesson quiz widget in app.js, so progress made on
+  // either surface stays in sync in the same 'aier-quiz-v2' localStorage key.
+  var QS = AIER.quizShared;
+  var DAYS = QS.DAYS;
+  function today() { return QS.today(); }
+  function rec(id) { return QS.rec(id); }
+  function status(id) { return QS.status(id); }
+  function isDue(id) { return QS.isDue(id); }
+  function grade(id, knew) { return QS.grade(id, knew); }
   var STATUS = { 'new': ['New', 'spark', ''], known: ['Knew it', 'check', 'good'], review: ['Review', 'redo', 'warn'] };
   function statusChip(id) {
     var s = STATUS[status(id)], r = rec(id);
@@ -253,7 +235,8 @@
     }
 
     var boxes = [0, 0, 0, 0, 0];
-    Object.keys(st.cards).forEach(function (id) { if (QBY[id]) boxes[st.cards[id].box - 1] += 1; });
+    var cards = QS.cards();
+    Object.keys(cards).forEach(function (id) { if (QBY[id]) boxes[cards[id].box - 1] += 1; });
     main.appendChild(h('h2.sec', 'Spaced repetition boxes'));
     main.appendChild(h('p.muted', { style: { 'font-size': 'var(--fs-sm)' } }, '"I knew it" moves a card one box to the right, so it comes back later. "Not yet" sends it back to box 1.'));
     main.appendChild(h('div.boxes', boxes.map(function (n, i) { return h('div.box', h('b', String(n)), h('span', 'Box ' + (i + 1)), h('small', i === 0 ? 'again today' : 'every ' + DAYS[i + 1] + ' days')); })));
@@ -262,7 +245,7 @@
     var ask = function () {
       ui.clear(resetWrap);
       resetWrap.appendChild(h('span', 'Delete all quiz progress in this browser?'));
-      resetWrap.appendChild(h('button.btn.small.warn', { type: 'button', onclick: function () { st = { cards: {} }; save(); session = null; render(); toast('Quiz progress cleared.'); } }, 'Yes, delete'));
+      resetWrap.appendChild(h('button.btn.small.warn', { type: 'button', onclick: function () { QS.reset(); session = null; render(); toast('Quiz progress cleared.'); } }, 'Yes, delete'));
       resetWrap.appendChild(h('button.btn.small', { type: 'button', onclick: idle }, 'Cancel'));
     };
     var idle = function () { ui.clear(resetWrap); resetWrap.appendChild(h('button.btn.small.ghost', { type: 'button', onclick: ask }, 'Reset my progress')); };

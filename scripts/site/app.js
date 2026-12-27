@@ -203,6 +203,58 @@
     }
     return idx;
   }
+  // ---------------------------------------------------------------- inline per-lesson quiz widget
+  // Compact self-check shown right on the lesson page (additive to the "take the full quiz" link
+  // above/below it). Reuses the SAME Leitner-box storage/scoring as the full quiz page (quiz.js)
+  // via core/quizshared.js's AIER.quizShared - grading here updates the exact same 'aier-quiz-v2'
+  // localStorage the full quiz page reads, so progress stays in sync between the two surfaces.
+  var INLINE_QUIZ_CAP = 3;
+  function lessonQuizWidget(lesson) {
+    var QS = AIER.quizShared;
+    if (!QS || !D.quiz) return null;
+    var all = QS.forLesson(lesson.name);
+    if (!all.length) return null;
+    var shown = all.slice(0, INLINE_QUIZ_CAP);
+    var state = { pos: 0, revealed: false, right: 0, wrong: 0 };
+    var wrap = h('div.card.lesson-quiz', { 'aria-label': 'Quick check: ' + lesson.title });
+    function paint() {
+      ui.clear(wrap);
+      var done = state.right + state.wrong;
+      wrap.appendChild(h('div.lq-head',
+        h('span.lq-title', icon('quiz', 'sm'), 'Quick check'),
+        h('span.chip', icon('spark', 'sm'), done ? state.right + ' right so far' : 'Answer below to see your score')));
+      if (state.pos >= shown.length) {
+        wrap.appendChild(h('p.muted', done
+          ? 'You got ' + state.right + ' of ' + done + ' right this round.'
+          : 'No questions answered yet this round.'));
+        wrap.appendChild(h('div.row-btns',
+          h('button.btn.small', { type: 'button', onclick: function () { state.pos = 0; state.revealed = false; state.right = 0; state.wrong = 0; paint(); } }, icon('redo', 'sm'), 'Try again'),
+          all.length > shown.length ? h('a.btn.small.ghost', { href: 'quiz/#lesson=' + lesson.name }, 'See all ' + all.length + ' in the full quiz') : null));
+        return;
+      }
+      var q = shown[state.pos];
+      wrap.appendChild(h('p.lq-q', q.q));
+      if (!state.revealed) {
+        wrap.appendChild(h('button.btn.small.primary', { type: 'button', onclick: function () { state.revealed = true; paint(); } }, 'Show answer'));
+      } else {
+        wrap.appendChild(h('div.lq-a', { html: q.a }));
+        wrap.appendChild(h('div.row-btns',
+          h('button.btn.small.good', { type: 'button', onclick: function () { grade(true); } }, icon('check', 'sm'), 'I knew it'),
+          h('button.btn.small.warn', { type: 'button', onclick: function () { grade(false); } }, icon('redo', 'sm'), 'Need review')));
+      }
+      if (all.length > shown.length) {
+        wrap.appendChild(h('p.lq-more', 'Showing ' + shown.length + ' of ' + all.length + ' questions. ', h('a', { href: 'quiz/#lesson=' + lesson.name }, 'See all ' + all.length + ' in the full quiz'), '.'));
+      }
+      function grade(knew) {
+        QS.grade(q.id, knew);
+        if (knew) state.right += 1; else state.wrong += 1;
+        state.pos += 1; state.revealed = false; paint();
+      }
+    }
+    paint();
+    return wrap;
+  }
+
   function checkCard(lesson) {
     var labels = lesson.steps.map(function (s) { return s[0]; });
     var card = h('section.card.check', { 'aria-labelledby': 'check-h' });
@@ -367,7 +419,11 @@
     lesson.topics.forEach(function (t) {
       links.appendChild(h('a', { href: D.repo + '/blob/main/' + t.path, rel: 'noopener' }, icon('book', 'sm'), 'Read the full lesson: ' + t.title, icon('ext', 'sm')));
     });
-    if (D.quizFor && D.quizFor[lesson.name]) links.appendChild(h('a', { href: 'quiz/#lesson=' + lesson.name }, icon('quiz', 'sm'), 'Quiz yourself on this (' + D.quizFor[lesson.name] + (D.quizFor[lesson.name] === 1 ? ' question)' : ' questions)')));
+    if (D.quizFor && D.quizFor[lesson.name]) {
+      var qw = lessonQuizWidget(lesson);
+      if (qw) panel.appendChild(qw);
+      links.appendChild(h('a', { href: 'quiz/#lesson=' + lesson.name }, icon('quiz', 'sm'), 'Quiz yourself on this (' + D.quizFor[lesson.name] + (D.quizFor[lesson.name] === 1 ? ' question)' : ' questions)')));
+    }
     panel.appendChild(links);
 
     main.appendChild(h('div.lesson-wrap', h('div.lesson-grid', stageCard, panel)));
