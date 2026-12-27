@@ -908,3 +908,17 @@ dl.state { margin: 0; display: grid; gap: var(--s2); } dl.state div { display: f
 .graph-node.on circle { fill: var(--accent-soft); stroke: var(--accent); }
 .graph-node.start circle { fill: var(--accent); stroke: var(--accent); }
 .graph-node.start text { fill: #fff; }
+
+/* ---------------------------------------------------- agent budget & loop detector lab */
+.meters { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--s3); }
+.meter-row { display: grid; grid-template-columns: minmax(64px, 90px) minmax(0, 1fr) 110px; gap: var(--s3); align-items: center; min-height: 28px; }
+.meter-row .lbl { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.meter-track { position: relative; height: 16px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.meter-fill { position: absolute; inset: 2px auto 2px 0; background: var(--accent); border-radius: 0 4px 4px 0; transition: width 250ms var(--ease); }
+.meter-row.over .meter-fill { background: var(--bad); }
+.meter-val { font-family: var(--mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; text-align: right; }
+.meter-row.over .meter-val { color: var(--bad); font-weight: 700; }
+.ev .tool { font-family: var(--mono); font-weight: 700; font-size: var(--fs-sm); margin-right: 6px; }
+.ev .args { font-size: var(--fs-xs); color: var(--muted); margin-right: 6px; }
+.ev .meta { font-size: var(--fs-xs); color: var(--muted); }
+

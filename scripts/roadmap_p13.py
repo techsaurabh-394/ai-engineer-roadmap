@@ -15,6 +15,6 @@ PHASE = dict(
             "ae_durable.py: crash, resume, idempotency keys, backoff", "ae_budget.py: step, token and dollar budgets, loop rules"],
     demos=["13-agent-engineering/code/ae_compaction.py", "13-agent-engineering/code/ae_sandbox.py", "13-agent-engineering/code/ae_tool_evals.py",
            "13-agent-engineering/code/ae_a2a.py", "13-agent-engineering/code/ae_durable.py", "13-agent-engineering/code/ae_budget.py"],
-    labs=[],
+    labs=["agentbudget"],
     needs="Phase 4 (agents), Phase 6 (MCP) and Phase 10 (context engineering and evals). Basic Python. No API key or GPU is needed.",
 )
