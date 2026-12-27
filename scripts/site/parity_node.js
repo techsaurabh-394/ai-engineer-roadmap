@@ -5,11 +5,11 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph', 'loraexplorer', 'clipcontrastive', 'specdecoding', 'agentbudget']) {
+for (const f of ['py', 'sampling', 'attention', 'toyllm', 'rag', 'search', 'ragpipe', 'sims', 'tok', 'block', 'memory', 'graphrag', 'react_loop', 'multiagent', 'minigraph', 'loraexplorer', 'clipcontrastive', 'specdecoding', 'agentbudget', 'taskqueuesim', 'observability']) {
   const file = path.join(__dirname, 'core', f + '.js');
   if (fs.existsSync(file)) require(file);
 }
-const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG, loraexplorer: LE, clipcontrastive: CL, specdecoding: SD, agentbudget: AB } = globalThis.AIER;
+const { py, sampling: S, attention: A, toyllm: T, rag: R, search: Q, ragpipe: RP, agent: AG, mcp: MC, reqsim: RS, tok: TK, block: BL, memory: MEM, graphrag: GR, react_loop: RC, multiagent: MA, minigraph: MG, loraexplorer: LE, clipcontrastive: CL, specdecoding: SD, agentbudget: AB, taskqueuesim: TQ, observability: OB } = globalThis.AIER;
 
 const enc = v => (v === -Infinity ? '-inf' : v === Infinity ? 'inf' : Array.isArray(v) ? v.map(enc)
   : v instanceof Map ? Array.from(v.entries()).map(enc)
@@ -180,6 +180,11 @@ function run(D, op, a) {
     case 'spec_simulate': return SD.simulate(a[0], a[1], a[2], a[3]);
     // ae_budget.py
     case 'agent_budget_run': { const r = AB.runAgent(a[0], a[1], a[2], a[3]); return { stop_reason: r.stopReason, steps_done: r.stepsDone, trace: r.trace }; }
+    // prod_task_queue_sim.py
+    case 'taskqueue_sim_run': { const r = TQ.runScenario(a[0], a[1], a[2]); return { completed: r.completed, dead_letters: r.deadLetters, ticks: r.ticks }; }
+    // prod_observability.py
+    case 'obs_percentile': return OB.percentile(a[0], a[1]);
+    case 'obs_summary': return OB.summary(a[0], a[1] || null);
     default: throw new Error('unknown op ' + op);
   }
 }

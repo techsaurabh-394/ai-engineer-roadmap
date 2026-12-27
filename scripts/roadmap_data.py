@@ -133,7 +133,7 @@ PHASES = {
         demos=["07-production-ai/code/prod_cache_ratelimit.py", "07-production-ai/code/prod_task_queue.py",
                "07-production-ai/code/prod_observability.py", "07-production-ai/code/prod_guardrails.py",
                "07-production-ai/code/prod_request_sim.py"],
-        labs=["reqsim"],
+        labs=["reqsim", "taskqueueobs"],
         needs="Basic Python and the earlier phases, especially MCP. No cloud account is needed for the code here.",
     ),
 }
