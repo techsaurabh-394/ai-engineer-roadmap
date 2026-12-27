@@ -65,6 +65,14 @@ Run|pipeline.run()|4. Run it with your inputs|Data flows along the connections.
 Inspect|each step|5. You can see each component's output|Easy to debug and swap parts.
 """)
 
+P("09-framework-vs-raw-code", "Framework vs raw code", "Same two steps, built two ways.", """
+Task|fetch, sum|1. Pick one small task: fetch, then summarize|Two steps, run in order.
+Raw|2 functions|2. Raw code: two plain functions called in order|No extra layer to learn.
+Framework|pipe syntax|3. Framework idiom: wrap steps, join with a pipe|Same two steps, common interface.
+Compare|same output|4. Both give the same result at this size|The framework is not shorter here.
+Decide|3+ needs?|5. Need branching, retries, tracing, swaps, multi-agent?|3 or more: reach for a framework.
+""")
+
 # ---------------- Phase 6: MCP ----------------
 P("mcp-flow", "MCP: how an AI app uses a tool server", "One standard way to plug tools into any AI app.", """
 Host app|Claude, IDE|1. The host app starts an MCP client|The host is the AI app you use.
