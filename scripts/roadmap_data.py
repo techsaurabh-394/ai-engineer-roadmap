@@ -105,7 +105,7 @@ PHASES = {
         ideas=["LangChain", "LangGraph", "LlamaIndex", "CrewAI and AutoGen", "DSPy", "Haystack"],
         builds=["fw_mini_chain.py", "fw_mini_graph.py"],
         demos=["05-frameworks/code/fw_mini_chain.py", "05-frameworks/code/fw_mini_graph.py"],
-        labs=[],
+        labs=["minigraph"],
         needs="Phases 1 to 4: RAG, tool calling and the agent loop.",
     ),
     "06": dict(

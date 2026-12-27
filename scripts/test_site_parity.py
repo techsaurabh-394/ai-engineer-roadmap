@@ -910,3 +910,113 @@ def test_multiagent_run_matches_python():
         want.append(amu.run_pipeline(goal, _decision_approver(decisions), allowed_tools=allowed,
                                       risky_tools=risky, max_steps=max_steps, max_revisions=max_revisions))
     check(cases, want, exact=True)
+
+
+# --------------------------------------------------------------- Mini state-machine graph (fw_mini_graph.py)
+MG_WRITE_REVIEW = {
+    "nodes": [
+        {"name": "write", "op": "append_word", "params": {"field": "draft"}},
+        {"name": "review", "op": "check_len_ge", "params": {"field": "draft", "min": 3, "setField": "ok"}},
+    ],
+    "entry": "write",
+    "edges": {"write": "review"},
+    "conditional": {"review": {"op": "truthy", "condField": "ok", "trueTarget": "__end__", "falseTarget": "write"}},
+}
+MG_STRAIGHT_LINE = {
+    "nodes": [
+        {"name": "a", "op": "set_updates", "params": {"updates": {"x": 1}}},
+        {"name": "b", "op": "add_from", "params": {"to": "y", "from": "x", "delta": 1}},
+    ],
+    "entry": "a",
+    "edges": {"a": "b"},
+    "conditional": {},
+}
+MG_INFINITE_LOOP = {
+    "nodes": [{"name": "a", "op": "noop", "params": {}}, {"name": "b", "op": "noop", "params": {}}],
+    "entry": "a",
+    "edges": {"a": "b", "b": "a"},
+    "conditional": {},
+}
+MG_UNKNOWN_NODE = {
+    "nodes": [{"name": "a", "op": "noop", "params": {}}],
+    "entry": "a",
+    "edges": {"a": "ghost"},
+    "conditional": {},
+}
+
+
+def _mg_py_node_fn(op, params):
+    """Build a Python node function matching the JS interpreter's op table, so the SAME graph
+    spec (as data) drives both Python's MiniGraph and the JS port."""
+    if op == "noop":
+        return lambda s: {}
+    if op == "append_word":
+        f = params["field"]
+        return lambda s: {f: s.get(f, "") + "word "}
+    if op == "check_len_ge":
+        f, mn, sf = params["field"], params["min"], params["setField"]
+        return lambda s: {sf: len(s.get(f, "").split()) >= mn}
+    if op == "set_updates":
+        return lambda s: dict(params["updates"])
+    if op == "add_from":
+        to, frm, delta = params["to"], params["from"], params.get("delta", 0)
+        return lambda s: {to: s.get(frm, 0) + delta}
+    raise ValueError("unknown op " + op)
+
+
+def _mg_build_python_graph(mg_spec, MiniGraph):
+    g = MiniGraph()
+    for n in mg_spec["nodes"]:
+        g.add_node(n["name"], _mg_py_node_fn(n["op"], n["params"]))
+    g.set_entry(mg_spec["entry"])
+    for src, dst in mg_spec["edges"].items():
+        g.add_edge(src, dst)
+    for src, cond in mg_spec.get("conditional", {}).items():
+        if cond["op"] == "truthy":
+            cf, tt, ft = cond["condField"], cond["trueTarget"], cond["falseTarget"]
+            g.add_conditional_edge(src, lambda s, cf=cf, tt=tt, ft=ft: tt if s[cf] else ft)
+        else:
+            raise ValueError("unknown condition op " + cond["op"])
+    return g
+
+
+def test_minigraph_run_matches_python():
+    mg_mod = sd.load(ROOT_CODE / "05-frameworks" / "code" / "fw_mini_graph.py")
+    scenarios = [
+        (MG_WRITE_REVIEW, {}, 50),
+        (MG_STRAIGHT_LINE, {}, 50),
+    ]
+    cases, want = [], []
+    for spec, init_state, max_steps in scenarios:
+        cases.append(["minigraph_run", spec, init_state, max_steps])
+        g = _mg_build_python_graph(spec, mg_mod.MiniGraph)
+        out = g.run(init_state, max_steps=max_steps)
+        want.append({"status": "ok", "state": out})
+    check(cases, want, exact=True)
+
+    # Verify the shipped demo() itself matches the preset used for parity (same graph shape).
+    demo_out = mg_mod.demo()
+    assert demo_out["draft"] == "word word word "
+    assert demo_out["ok"] is True
+    assert demo_out["_trace"] == ["write", "review", "write", "review", "write", "review"]
+
+
+def test_minigraph_error_cases_match_python_exception_types():
+    mg_mod = sd.load(ROOT_CODE / "05-frameworks" / "code" / "fw_mini_graph.py")
+    MiniGraph = mg_mod.MiniGraph
+
+    # max_steps exceeded -> RuntimeError
+    g = _mg_build_python_graph(MG_INFINITE_LOOP, MiniGraph)
+    with pytest.raises(RuntimeError):
+        g.run({}, max_steps=5)
+    got = js([["minigraph_run", MG_INFINITE_LOOP, {}, 5]])[0]
+    assert got["ok"]["status"] == "error"
+    assert got["ok"]["type"] == "RuntimeError"
+
+    # unknown node -> KeyError
+    g2 = _mg_build_python_graph(MG_UNKNOWN_NODE, MiniGraph)
+    with pytest.raises(KeyError):
+        g2.run({}, max_steps=10)
+    got2 = js([["minigraph_run", MG_UNKNOWN_NODE, {}, 10]])[0]
+    assert got2["ok"]["status"] == "error"
+    assert got2["ok"]["type"] == "KeyError"
