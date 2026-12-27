@@ -1244,4 +1244,122 @@ def test_agent_budget_run_matches_python_custom_scripts():
     assert ab.run_agent(tokens_only, ab.Budget(max_steps=100, max_tokens=25_000, max_dollars=10.0))[0] == "budget:tokens"
 
 
+# --------------------------------------------------------------- Task queue simulation (prod_task_queue_sim.py)
+def _tq_task(name, fail_times=0, max_retries=2):
+    return {"name": name, "failTimes": fail_times, "maxRetries": max_retries}
+
+
+def test_taskqueue_sim_matches_python_scenarios():
+    tq = sd.load(ROOT_CODE / "07-production-ai" / "code" / "prod_task_queue_sim.py")
+
+    scenarios = [
+        # succeeds immediately
+        ([tq.ScriptedTask("a", fail_times=0, max_retries=2)], 1),
+        # fails twice then succeeds (within max_retries)
+        ([tq.ScriptedTask("flaky", fail_times=2, max_retries=2)], 1),
+        # exhausts retries, lands in dead-letter
+        ([tq.ScriptedTask("bad", fail_times=5, max_retries=2)], 1),
+        # multi-worker interleaved: mix of immediate success, retry-then-success, dead-letter
+        ([
+            tq.ScriptedTask("t1", fail_times=0, max_retries=2),
+            tq.ScriptedTask("t2", fail_times=1, max_retries=2),
+            tq.ScriptedTask("t3", fail_times=0, max_retries=2),
+            tq.ScriptedTask("t4", fail_times=5, max_retries=1),
+        ], 2),
+        # three workers, more tasks than workers
+        ([
+            tq.ScriptedTask("w1", fail_times=0, max_retries=2),
+            tq.ScriptedTask("w2", fail_times=1, max_retries=3),
+            tq.ScriptedTask("w3", fail_times=3, max_retries=2),
+            tq.ScriptedTask("w4", fail_times=0, max_retries=2),
+            tq.ScriptedTask("w5", fail_times=2, max_retries=1),
+        ], 3),
+    ]
+    cases, want = [], []
+    for tasks, n_workers in scenarios:
+        js_tasks = [_tq_task(t.name, t.fail_times, t.max_retries) for t in tasks]
+        cases.append(["taskqueue_sim_run", js_tasks, n_workers, 1000])
+        sim = tq.TaskQueueSim(tasks, n_workers=n_workers)
+        sim.run_to_completion()
+        want.append({
+            "completed": [list(x) for x in sim.completed],
+            "dead_letters": [list(x) for x in sim.dead_letters],
+            "ticks": sim.tick_no,
+        })
+    check(cases, want, exact=True)
+
+
+def test_taskqueue_sim_demo_matches_real_run():
+    tq = sd.load(ROOT_CODE / "07-production-ai" / "code" / "prod_task_queue_sim.py")
+    sim = tq.TaskQueueSim([
+        tq.ScriptedTask("embed:hello", fail_times=0, max_retries=2),
+        tq.ScriptedTask("embed:bad", fail_times=5, max_retries=2),
+        tq.ScriptedTask("embed:flaky", fail_times=2, max_retries=2),
+        tq.ScriptedTask("embed:world", fail_times=0, max_retries=2),
+    ], n_workers=2)
+    sim.run_to_completion()
+    # Pins the exact real output printed by `python3 prod_task_queue_sim.py`.
+    assert sim.completed == [(1, "embed:hello", 1), (4, "embed:world", 1), (3, "embed:flaky", 3)]
+    assert sim.dead_letters == [(2, "embed:bad", 3)]
+    assert sim.tick_no == 4
+
+
+# --------------------------------------------------------------- Observability (prod_observability.py)
+def test_obs_percentile_matches_python():
+    ob = sd.load(ROOT_CODE / "07-production-ai" / "code" / "prod_observability.py")
+    samples = [
+        [10.0], [10.0, 20.0, 30.0], [5.0, 5.0, 5.0, 5.0],
+        [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0],
+        [100.0, 1.0, 50.0, 25.0, 75.0],
+    ]
+    cases, want = [], []
+    for s in samples:
+        s_sorted = sorted(s)
+        for p in (50, 90, 95, 99, 1, 100):
+            cases.append(["obs_percentile", s_sorted, p])
+            want.append(ob.percentile(s_sorted, p))
+    check(cases, want, exact=True)
+
+
+def _obs_span(name, latency_ms, input_tokens=0, output_tokens=0, cost=0.0, error=None):
+    return {"name": name, "latencyMs": latency_ms, "inputTokens": input_tokens,
+            "outputTokens": output_tokens, "cost": cost, "error": error}
+
+
+def test_obs_summary_matches_python_tracer():
+    ob = sd.load(ROOT_CODE / "07-production-ai" / "code" / "prod_observability.py")
+
+    def python_summary(spans, name=None):
+        # Build Span objects directly (not via the Tracer.span() context manager, which
+        # overwrites latency_ms with a real clock reading on exit) so the scripted, illustrative
+        # latency/token/cost numbers in each test case are exactly what summary() sees.
+        t = ob.Tracer()
+        for s in spans:
+            span = ob.Span(s["name"])
+            span.latency_ms = s["latencyMs"]
+            span.input_tokens = s["inputTokens"]
+            span.output_tokens = s["outputTokens"]
+            span.cost = s["cost"]
+            span.error = s["error"]
+            t.spans.append(span)
+        return t.summary(name)
+
+    scenarios = [
+        [_obs_span("llm_call", 120.0, 500, 100, 0.0012)],
+        [
+            _obs_span("llm_call", 120.0, 500, 100, 0.0012),
+            _obs_span("llm_call", 340.0, 800, 220, 0.0028),
+            _obs_span("llm_call", 90.0, 400, 60, 0.0009, error="RateLimitError('429')"),
+            _obs_span("retrieve", 15.0, 0, 0, 0.0),
+            _obs_span("retrieve", 22.0, 0, 0, 0.0),
+        ],
+        [],
+    ]
+    cases, want = [], []
+    for spans in scenarios:
+        for name in (None, "llm_call", "retrieve", "missing"):
+            cases.append(["obs_summary", spans, name])
+            want.append(python_summary(spans, name))
+    check(cases, want, exact=True)
+
 

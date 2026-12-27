@@ -87,6 +87,9 @@ LAB_META = {
     "agentbudget": dict(title="Agent budget & loop detector lab", phase="13", verb="Play through",
                         blurb="Replay a scripted sequence of agent tool calls one step at a time and watch step/token/dollar meters fill up against their caps, with a live indicator for repeat-loop and ping-pong detection, until a budget tripwire, a loop detector, or a clean finish stops the run.",
                         lessons=["ae-budgets-loops"]),
+    "taskqueueobs": dict(title="Task queue & observability lab", phase="07", verb="Step through",
+                         blurb="Step through a deterministic worker-pool simulation and watch tasks retry with backoff or land in a dead-letter list, then switch to an observability view with a scripted trace of spans and a real p50/p95 latency, token and cost summary.",
+                         lessons=["05-celery", "06-rabbitmq", "13-observability", "07-monitoring"]),
 }
 
 
@@ -161,6 +164,7 @@ def labs() -> dict:
         "clipcontrastive": {"src": "11-multimodal-ai/code/mm_clip_contrastive.py"},
         "specdecoding": {"src": "12-frontier-ai/code/fa_speculative.py"},
         "agentbudget": {"src": "13-agent-engineering/code/ae_budget.py"},
+        "taskqueueobs": {"src": "07-production-ai/code/prod_task_queue_sim.py"},
     }
 
 
