@@ -72,6 +72,9 @@ LAB_META = {
     "multiagent": dict(title="Multi-agent orchestration lab", phase="04", verb="Approve or reject",
                        blurb="Watch a planner hand work to a worker and a critic reflection loop, approve or deny the risky step yourself, and set the step guardrail low enough to watch it block the run.",
                        lessons=["13-multi-agent-systems"]),
+    "loraexplorer": dict(title="LoRA cost explorer", phase="10", verb="Slide the rank",
+                         blurb="Slide the LoRA rank and pick target modules to watch trainable-parameter count and full-FT/LoRA/QLoRA memory bars change live, then switch to the illustrative loss-curve view to see overfitting and early stopping.",
+                         lessons=["ft-lora-in-depth"]),
     "minigraph": dict(title="Mini graph lab", phase="05", verb="Step through",
                       blurb="Watch a tiny LangGraph-style state machine walk from node to node: the shipped write/review revision loop, a straight-line pipeline, and a broken router that trips the max_steps safety valve.",
                       lessons=["02-langgraph"]),
@@ -145,6 +148,7 @@ def labs() -> dict:
         "reactloop": {"DEMO_SCRIPT": ar.DEMO_SCRIPT, "src": "04-agentic-ai/code/agent_react.py"},
         "multiagent": {"src": "04-agentic-ai/code/agent_multi.py"},
         "minigraph": {"src": "05-frameworks/code/fw_mini_graph.py"},
+        "loraexplorer": {"src": "10-fine-tuning/code/ft_lora_params.py"},
     }
 
 

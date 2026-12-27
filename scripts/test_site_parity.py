@@ -1020,3 +1020,43 @@ def test_minigraph_error_cases_match_python_exception_types():
     got2 = js([["minigraph_run", MG_UNKNOWN_NODE, {}, 10]])[0]
     assert got2["ok"]["status"] == "error"
     assert got2["ok"]["type"] == "KeyError"
+
+
+# --------------------------------------------------------------- ft_lora_params.py
+def test_lora_trainable_matches_python():
+    lp = sd.load(ROOT_CODE / "10-fine-tuning" / "code" / "ft_lora_params.py")
+    m = lp.ToyTransformer()
+    target_sets = [["q"], ["q", "v"], ["q", "k", "v", "o"], list(m.module_shapes())]
+    ranks = [1, 2, 4, 8, 16, 32, 64]
+    cases, want = [], []
+    for targets in target_sets:
+        for r in ranks:
+            cases.append(["lora_trainable", targets, r])
+            want.append(m.lora_trainable(targets, r))
+    check(cases, want, exact=True)
+
+
+def test_lora_memory_matches_python():
+    lp = sd.load(ROOT_CODE / "10-fine-tuning" / "code" / "ft_lora_params.py")
+    m = lp.ToyTransformer()
+    total = m.total_params()
+    target_sets = [["q"], ["q", "v"], ["q", "k", "v", "o"], list(m.module_shapes())]
+    ranks = [1, 4, 8, 16, 64]
+    cases, want = [], []
+    for targets in target_sets:
+        for r in ranks:
+            t = m.lora_trainable(targets, r)
+            cases.append(["lora_memory", targets, r])
+            want.append([lp.full_ft_gb(total), lp.lora_gb(total, t), lp.qlora_gb(total, t)])
+    check(cases, want, exact=True)
+
+
+def test_lora_curves_match_python():
+    lp = sd.load(ROOT_CODE / "10-fine-tuning" / "code" / "ft_lora_params.py")
+    cases, want = [], []
+    for seed in (0, 1, 7):
+        for epochs in (5, 8):
+            cases.append(["lora_curves", epochs, seed, 2])
+            tr, va = lp.simulate_curves(epochs, seed=seed)
+            want.append({"train": tr, "val": va, "best_epoch": lp.best_epoch(va), "early_stop_epoch": lp.early_stop_epoch(va, patience=2)})
+    check(cases, want, exact=False)  # math.exp/pow can differ in the last bit between CPython and V8
