@@ -1,0 +1,134 @@
+# slug | without it | with it
+loss-and-gradient-descent | The model would never know if it is getting better or worse. It could only guess at random. | There is one number to push down, and a clear direction to push it. That is what learning means for a model.
+neurons-and-forward-propagation | A network looks like magic, and you cannot tell why an answer came out. | You see that a prediction is only multiply, add and squash. Everything larger, even ChatGPT, is built from this.
+backpropagation | You would have to test millions of weights one after the other to see which one caused the mistake. That would take years. | One walk back through the network gives the correction for all weights at once. Without it, there would be no modern AI.
+overfitting-and-regularization | A model can look perfect while you build it and fail with the first real customer. | You notice in time that it only learned by heart, and you can correct it before anybody uses it.
+recursive-chunking | A cutter that counts only characters cuts through the middle of sentences and ideas. | Cuts fall between paragraphs, so the pieces still make sense when the model reads them.
+semantic-chunking | A page with three subjects and no headings becomes pieces that mix the subjects. | Each piece is about one thing, so a question finds exactly that piece.
+parent-child-chunking | You have to choose: small pieces that are easy to find, or big pieces that are easy to understand. | You get both. Search in the small ones, and read the big ones.
+sliding-window-chunking | An important sentence that sits on the border is cut in half, and no piece contains it completely. | Every sentence is complete in at least one piece, so nothing falls into the gap.
+metadata | The search cannot tell a rule from 2019 from the rule of today. Both sound the same. | You can filter by date, team or language, and you can show the user where the answer came from.
+vector-databases | Comparing a question with every text one by one gets too slow when there are millions. | The closest texts are found in milliseconds, even in a very large collection.
+euclidean-distance | You have two lists of numbers and no way to say if they are near or far. | One number tells you how far apart they are, so a program can sort by it.
+dot-product | Comparing long lists of numbers would need slow, complicated rules. | One very fast calculation gives a score. Search and attention both use it billions of times.
+hnsw | An exact search looks at every vector. With millions of them, the user waits for seconds. | The search takes a shortcut through a network of neighbours and answers in milliseconds.
+ivf-index | An exact search has to look into every corner, for every question. | The search looks only in the few groups that are close, and skips the rest.
+hybrid-search | Word search misses other wordings, and meaning search misses exact codes and names. | You find both kinds of match, so fewer good pages are lost.
+bm25 | A simple word count would put long texts and texts full of small words at the top. | Rare and important words count more, so the useful pages come first, without any AI.
+sparse-retrieval | A search only by meaning can overlook the exact product number the user typed. | Exact words are found reliably, and you can see which words made the match.
+dense-retrieval | The user has to guess the exact words that the author used. | People can ask in their own words and still find the right page.
+metadata-filtering | A meaning search may return an old page, or a page this user is not allowed to see. | Hard rules are kept strictly, and the search has less to look at.
+cross-encoder | The first search returns a rough order, and the best text may sit in place eight. | A careful reader checks each candidate and puts the best one on top.
+bi-encoder | A model would have to read every document again for every question. That is far too slow. | All documents are read once in advance, so a search over millions takes milliseconds.
+context-compression | The model reads whole pages to use one sentence. You pay for all of it, and it gets distracted. | Only the useful sentences are sent. That is cheaper, faster and often more accurate.
+query-expansion | A good page is missed only because its author chose another word. | More wordings are tried, so the same need finds more of the right pages.
+multi-query-retrieval | One unlucky wording can hide the page that has the answer. | Several wordings look from several sides, and together they miss less.
+hyde | A short question looks nothing like the page that answers it, so the search lands beside it. | A made-up answer looks like a real one, and leads the search to the right place.
+step-back-prompting | A very special question finds nothing, and the model starts to guess. | The general rule is found first, and the special case can be worked out from it.
+self-query-retriever | The user writes from 2025 in the question, and the search treats it like any other word. | The rule becomes a real filter, and the user never has to fill in a form.
+multi-vector-retriever | One long document gets one place on the map, although it covers ten subjects. | It gets several places, so a question about any of its subjects can find it.
+parent-document-retriever | The small piece is found, but the model does not see what stands around it. | The search is sharp, and the model still reads the full section.
+ensemble-retrieval | Each search method has a weak spot, and you only have one of them. | Several methods vote. A mistake of one is covered by the others.
+knowledge-graph-rag | A question that needs three facts from three files gets half an answer. | The facts are linked, so the program can follow the chain from one to the next.
+graphrag | Questions about the whole collection, such as what are the main themes, cannot be answered from single pieces. | There are ready summaries for each theme, so big questions get real answers.
+multi-modal-rag | Everything inside pictures, scans and charts is invisible to the search. | Pictures and tables can be found and used like text.
+sql-rag | The model guesses totals, because the numbers are in tables and not in texts. | The database counts exactly, and the model only explains the result.
+api-rag | The answer is as old as your last document update. | The answer is live: the real order status, the real price, right now.
+incremental-indexing | Each small change means building the whole index again. So people do it rarely, and answers get old. | Only the changes are processed. You can update every hour for little money.
+streaming-retrieval | The user looks at an empty screen for ten seconds and leaves. | The first words appear almost at once, and people stay and read.
+rag-evaluation | You change something and hope it got better. You learn about mistakes from angry users. | You see a score before and after each change, and you know what to repair.
+llm-as-a-judge | People would have to read thousands of answers by hand. Nobody does that twice. | A model checks them in minutes, with a clear marking guide, and people check only a sample.
+transformer-architecture | Older models read word by word, forgot the beginning of long texts, and were slow to train. | All words are read together, and training runs in parallel. That made today's large models possible.
+multi-head-attention | With one look at the sentence, the model can follow only one kind of relation. | Several looks at once: one follows grammar, another follows who is meant.
+positional-encoding | Dog bites man and man bites dog would be the same for the model. | The order is known, so the meaning of the sentence is right.
+decoder-only-models | You would need a special model for each job: one to translate, one to summarise, one to chat. | One model that continues text can do all of them. That is the idea behind most chat models.
+encoder-decoder-models | A model that starts to write before it has read everything can miss the end of the sentence. | It first reads all of it and then writes. That is a good fit for translation and summaries.
+context-window | You do not notice that the first part of the text was cut off, and the model ignores your rules. | You know how much fits, what it costs, and what to leave out on purpose.
+top-k | Now and then the model picks a completely silly word, and the rest of the text follows it. | The silly words are removed before the draw, and the text stays on track.
+top-p | A fixed short list is too long when the answer is clear, and too short when many words fit. | The list grows and shrinks with how sure the model is.
+beam-search | Always taking the best next word can lead to a poor sentence in the end. | Several sentences are kept open, and the best complete one wins.
+hallucination | You believe a sentence because it sounds good, and send a wrong number to a customer. | You know why it happens, and you build in sources and checks.
+prompt-engineering | The same request gives good answers one day and poor ones the next. | Clear instructions, examples and tests give answers you can rely on.
+fine-tuning | You write the same long instructions in every request, and the style still changes. | The style is learned once. Requests get shorter, and the answers more even.
+calling-an-llm-api | You would have to buy large computers and run a model yourself. | A few lines of code give your app a strong model, and you pay only for what you use.
+structured-outputs | Your program gets a friendly text and cannot find the price in it. | It gets named fields with fixed types, and can save them directly.
+quantization | A large model needs a graphics card that costs as much as a car. | It fits on smaller hardware, runs faster, and answers almost as well.
+lora-and-peft | Training a large model again needs many expensive GPUs, and you store a full copy per task. | You train a tiny addition on one GPU and keep a small file per task.
+inference-serving-and-batching | The GPU waits most of the time, and you pay for all of it. | Many users share each step, so every answer costs far less.
+qkv-explained-from-scratch | Attention stays a formula that you learn by heart and cannot explain. | You can explain it with a question, a name tag and a message.
+inside-a-transformer-block | You know the word transformer, but not what happens between input and output. | You know the four parts and why each one is there, so diagrams and papers make sense.
+how-llms-are-trained | You expect the model to know your company, or things that happened yesterday. | You understand what it can know, where its manners come from, and why it needs your documents.
+modern-attention-variants | Normal attention uses so much memory that long texts and many users are not affordable. | Small changes save memory and time, and long texts become practical.
+mixture-of-experts-and-scaling-laws | To make a model smarter you make it bigger, and every word gets slower and more expensive. | Only the needed parts work for each word, so a huge model can still be quick.
+tool-calling | The model can only talk. It does not know today's weather and cannot book anything. | It can ask your program for facts and actions, and you stay in control.
+function-calling | You have to guess from a text what the model wants to do. | It returns a function name and clean arguments that your code can check and run.
+react-pattern | The model plans everything at the start and does not react when something goes wrong. | It takes one step, looks at the result, and decides again. Mistakes are noticed early.
+planning-agents | On a big task, the agent forgets half of it or does steps in the wrong order. | There is a written plan. You can read it, check it, and change it.
+reflection | The first draft is also the final one, with all its mistakes. | The agent finds and repairs many mistakes before you see them.
+memory | You explain everything again in every conversation. | The agent knows your name, your project and what you decided last week.
+short-term-memory | You ask and why? and the model does not know what you are talking about. | It sees the last messages, so a real conversation is possible.
+long-term-memory | When the chat is closed, everything is gone. | Important things are kept and come back when they are needed.
+semantic-memory | The agent asks for your time zone every single time. | Facts about you and your work are known and stay correct.
+episodic-memory | The agent makes the same mistake again on each new day. | It remembers what worked last time and starts from there.
+agent-loops | The model answers once and stops, even if the job is only half done. | It goes on until the goal is reached, and a rule makes sure that it stops.
+multi-agent-systems | One agent with twenty tools and five roles gets confused. | Each agent has one clear job, like people in a good team. It costs more, so use it only when it helps.
+human-in-the-loop | The agent sends a wrong email to a thousand customers before anyone notices. | A person sees the action first and can stop it with one click.
+agent-evaluation | The agent worked in your demo, so you believe that it works. | You know how often it reaches the goal, how many steps it needs, and what it costs.
+agent-guardrails | One trick in a text is enough to make the agent delete or reveal something. | There are fixed limits in your code that no text can talk its way around.
+langchain | You write the same code again and again for prompts, models and parsers. | Ready parts fit together, and you can change the model without starting over.
+langgraph | Your agent is one long loop, and nobody can see or stop what it is doing. | The steps are drawn as a graph. You can pause, resume and test each one.
+llamaindex | You write your own readers, cutters and index code before you can ask a single question. | You load files and ask questions after a few lines, and improve the parts later.
+openai-agents-sdk | You build the loop, the tool calls and the hand-over between agents by yourself. | The loop is ready. You describe the agents and their tools.
+crewai | You must write by hand how several agents pass work to each other. | You describe roles and tasks like for a team, and the tool runs the order.
+autogen | Agents work alone and nobody checks their results. | Agents talk to each other, and one can review what the other wrote.
+dspy | You try prompt wordings by feeling and start again with every new model. | The computer searches for good prompts, and a score decides.
+haystack | A search pipeline in one big script is hard to repair and hard to change. | Each part is a block with clear inputs and outputs, so you can swap one without touching the rest.
+model-context-protocol | Each AI app needs its own special connection to each tool. Ten apps and ten tools mean a hundred connections. | One common plug. You build the connection once, and every app that knows MCP can use it.
+mcp-server | Your data and tools stay locked in your own app, and no AI can reach them. | Any MCP app can use them, through a door that you control.
+mcp-client | Your app must know the details of every server it talks to. | It asks each server what it can do, and works with servers it has never seen before.
+mcp-tools | The model can describe an action but cannot do it. | It can act through your server, with checked inputs and clear errors.
+mcp-resources | The user copies files into the chat by hand. | The app can fetch the right file and show it to the model.
+mcp-prompts | Everybody writes the same long request again, and each one is a bit different. | A good request is ready in a menu, for the whole team.
+build-a-custom-mcp-server | You wait until somebody builds a connection to your own system. | You build it in an afternoon and use it in any MCP app.
+fastapi-for-ai | Your AI code runs only on your laptop, and only you can use it. | Websites and apps can call it over the internet, and wrong requests are refused automatically.
+docker | It works on my computer, and it fails on the server. | The app travels with everything it needs, so it runs the same everywhere.
+kubernetes | A server crashes at night, and the app is down until someone wakes up. | Copies are restarted by themselves, and more are added when many people come.
+redis | You pay the model again for a question it answered a minute ago. | The saved answer comes back at once and costs nothing.
+celery | The user waits for minutes on a loading page, and then the connection breaks. | The answer we are working on it comes at once, and the slow work runs in the background.
+rabbitmq | When the receiver is down for a moment, the message is lost. | Messages wait safely until somebody can work on them.
+monitoring | You hear from your customers that the app is broken. | You see it first, often before they notice anything.
+langsmith | A wrong answer came out, and you have no idea which step caused it. | You open the run, look at each step, and find the place in minutes.
+mlflow | Last week you had a better result, and nobody knows with which settings. | Every try is written down and can be repeated.
+prompt-versioning | Somebody changes a word in the prompt, quality falls, and no one knows why. | Each version is saved and tested, and you can go back with one click.
+ai-security | A sentence hidden in a web page can make your assistant send out private data. | You expect such tricks, and you limit what can happen.
+guardrails | The model answers everything, also what it should not, in your company's name. | Bad requests and bad answers are stopped before a user sees them.
+observability | You know that something is slow, but not what. | You can follow one request through all stations and see where the time goes.
+cost-optimization | The app is a success, and the bill grows faster than the income. | You know what costs money, and you pay for the strong model only where it is needed.
+deploy-a-production-ai-application | A demo works for you. Real users bring load, attacks, mistakes and costs. | The app is packed, secured, watched, and can be rolled back.
+prompting-vs-rag-vs-fine-tuning | Teams spend weeks on training, when a better prompt would have been enough. | You start with the cheapest way and go further only when you have a reason.
+supervised-and-instruction-tuning | A freshly trained model continues your question instead of answering it. | It learns from examples to answer in the form that you want.
+dataset-preparation | The model learns the mistakes, copies and private data in your files. | Clean examples in, good behaviour out. This step decides more than any setting.
+lora-in-depth | You change a setting because a blog says so, and you do not know what it does. | You know what rank and alpha mean, and you can choose them for your task.
+qlora-and-quantized-training | A large model does not fit into the memory of your GPU, so you cannot train it at all. | It fits, and you can train it on one ordinary card.
+training-pipelines-and-hyperparameters | The training runs for hours, and at the end the model is worse than before. | You see early that something goes wrong, and you keep the best version.
+evaluating-fine-tuned-models | The new model feels better in three examples, and you put it live. | You know that it is better, by how much, and where it got worse.
+vision-language-models | The assistant cannot help with a photo, a screenshot or a scanned form. | You can show it something and ask a question about it.
+how-models-see-images | You wonder why the model cannot read small text or count objects. | You know that it sees tiles, and you send pictures that it can read well.
+audio-and-speech-to-text | Meetings, calls and voice messages cannot be searched. | They become text that you can search, translate and summarise.
+text-to-speech | People who cannot look at a screen, or cannot read well, are left out. | The app can speak, clearly and in many languages.
+video-understanding | Somebody has to watch hours of video to find one moment. | You can ask for the moment, and you know why something short may be missed.
+multimodal-embeddings-and-clip | A picture can be found only if somebody has described it by hand. | You find pictures with words, because both are on the same map.
+multimodal-rag | The answer is in a diagram, and the text search never finds it. | Pictures are found by their caption and by their look, and the model can see them.
+reasoning-models-and-test-time-compute | A quick answer to a hard question is often wrong. | The model gets time to think where it helps, and you do not pay for it where it does not.
+context-engineering-and-prompt-caching | You pay the full price for the same long instructions in every request. | The unchanged beginning is read once, so requests get cheaper and faster.
+speculative-decoding | A large model writes word by word, and the user waits. | A small helper runs ahead, and the same text appears about twice as fast when it guesses well.
+preference-tuning-rlhf-and-dpo | The model is correct, but rude, long-winded, or not helpful. | It learns from what people prefer, and becomes pleasant to use.
+distillation-and-synthetic-data | The best model is too expensive or too slow for your app. | A small model learns from the big one, and does your one job nearly as well.
+evaluating-generative-models-and-benchmarks | You choose a model because of a ranking that has nothing to do with your work. | You measure what matters to you, and you know how sure the result is.
+context-compaction-for-long-agents | After an hour the agent has filled its memory, and forgets the task. | Old stuff is thrown out, important things are kept, and it can work on for hours.
+sandboxing-agent-tools | The agent runs a command that deletes your files, because a web page told it to. | It works in a closed room. Even if it is tricked, little can happen.
+evaluating-tool-use-and-trajectories | The agent says done, and nobody checks if it is true. | You check the result in the real system, and also how it got there.
+agent-to-agent-protocols-a2a | Two agents from two companies cannot understand each other. | They share a common way to order work, ask back, and hand over the result.
+durable-agent-runs-and-idempotency | After a crash the program starts again, and the customer pays twice. | It continues where it stopped, and nothing is done twice.
+agent-budgets-and-loop-detection | An agent gets stuck at night and uses up the budget for the month. | It is stopped after a few steps, and tells you why.
+framework-vs-raw-code | You add a big library to a tiny task, or you write the same retry code by hand for the fifth time. | You know the point where a framework starts to save work, so you choose it for a reason.

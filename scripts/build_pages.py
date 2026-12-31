@@ -30,7 +30,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build_guides  # noqa: E402
 import seo  # noqa: E402
+import walk_build  # noqa: E402
+from walks_hand import HAND  # noqa: E402
+from search_titles import SEARCH_TITLES  # noqa: E402
 PAGES_PREFIX = "https://techsaurabh-394.github.io/ai-engineer-roadmap/"
 
 
@@ -77,6 +81,10 @@ class Linker:
         kind = "tree" if target.is_dir() else "blob"
         return f"{self.repo}/{kind}/main/{rel}" + (f"#{anchor}" if anchor else "")
 
+    def phase_url(self, pid: str) -> str:
+        n = next((p["n"] for p in NAV["phases"] if p["id"] == pid), int(pid))
+        return f"../learn/phase-{n}/"
+
     def img(self, url: str, src: pathlib.Path) -> str:
         if re.match(r"^[a-z]+://", url):
             return url
@@ -122,6 +130,12 @@ def inline(text: str, link) -> str:
         return keep(f'<a href="{html.escape(target, quote=True)}"{ext}>{fmt(label)}</a>')
 
     text = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", a, text)
+    # bare addresses in "Go deeper" lists become links, named by their site
+    def bare(m):
+        url = m.group(0).rstrip(".,;:)")
+        host = re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
+        return keep(f'<a href="{html.escape(url, quote=True)}" rel="noopener">{html.escape(host)}</a>') + m.group(0)[len(url):]
+    text = re.sub(r"https?://[^\s<>\x00]+", bare, text)
     text = fmt(text)
     while "\x00" in text:
         text = re.sub(r"\x00(\d+)\x00", lambda m: stash[int(m.group(1))], text)
@@ -158,7 +172,7 @@ def render(md: str, link, img) -> tuple:
                 i += 1
             i += 1
             cls = f' class="language-{html.escape(lang)}"' if lang else ""
-            out.append(f"<pre><code{cls}>{html.escape(chr(10).join(buf))}</code></pre>")
+            out.append(f"<pre tabindex=\"0\"><code{cls}>{html.escape(chr(10).join(buf))}</code></pre>")
             continue
         h = re.match(r"^(#{1,4})\s+(.+?)\s*#*$", stripped)
         if h:
@@ -191,8 +205,8 @@ def render(md: str, link, img) -> tuple:
             while i < len(lines) and lines[i].strip().startswith("|"):
                 rows.append(cells(lines[i]))
                 i += 1
-            t = ["<div class=\"table-scroll\"><table><thead><tr>"]
-            t += [f"<th>{inline(c, link)}</th>" for c in head]
+            t = ["<div class=\"table-scroll\" tabindex=\"0\"><table><thead><tr>"]
+            t += [f"<th>{inline(c, link)}</th>" if c.strip() else "<td></td>" for c in head]
             t.append("</tr></thead><tbody>")
             for r in rows:
                 t.append("<tr>" + "".join(f"<td>{inline(c, link)}</td>" for c in r) + "</tr>")
@@ -269,7 +283,7 @@ CSS = """
 .article-top a{color:var(--text-2);text-decoration:none;font-weight:600;font-size:var(--fs-sm)}
 .article-top a:hover{color:var(--accent)}
 .article-top .home{display:flex;align-items:center;gap:var(--s2);color:var(--text);font-size:var(--fs-md)}
-.article-top .home .logo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--accent);color:var(--accent-ink);font-size:12px}
+.foot-guides{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px}.foot-guides a{font-weight:600}
 .article-top .grow{flex:1}
 .article{max-width:760px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8);font-size:17px;line-height:1.7;color:var(--text)}
 .crumbs{font-size:var(--fs-sm);color:var(--muted);margin-bottom:var(--s4)}
@@ -332,8 +346,8 @@ PAGE = """<!doctype html>
 <link rel="stylesheet" href="{root}assets/theme.css?v={version}">
 <style>{css}</style>
 <link rel="preload" href="{root}assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{root}assets/design.css?v={version}">
-{jsonld}{ads}</head><body>
+<link rel="stylesheet" href="{root}assets/design.css?v={version}">{walk_css}
+{jsonld}{ads}</head><body{body_cls}>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
 <button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">{ic_menu}</button>
@@ -341,6 +355,7 @@ PAGE = """<!doctype html>
 <nav class="topnav" aria-label="Sections"><a href="{root}">Lessons</a><a href="{root}#topics">Topics</a><a href="{root}#roadmap">Roadmap</a><a href="{root}play/">Play</a><a href="{root}quiz/">Quiz</a><a href="{root}learn/"{cur_learn}>Articles</a></nav>{parent}
 <span class="grow"></span>
 <div class="searchbox">{ic_search}<input id="q" type="search" placeholder="Search {n_topics} topics" aria-label="Search topics" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
+<a class="icon-btn acct-btn" href="{root}dashboard/" data-acct><span class="acct-ava" aria-hidden="true"></span><span class="acct-label">Log in</span></a>
 <button id="theme" class="icon-btn" type="button" aria-label="Change theme"></button>
 <a class="icon-btn" href="{repo}" rel="noopener"><span class="name-long">GitHub</span><span class="sr-only">repository</span></a>
 </header>
@@ -350,7 +365,7 @@ PAGE = """<!doctype html>
 {sidebar}
 </aside>
 <div class="page-col">
-<main id="main" class="article" data-slug="{slug}" data-lessons="{lessons}">
+<main id="main" class="article{main_cls}" data-slug="{slug}" data-lessons="{lessons}">
 {body}
 </main>
 <footer class="article-foot">{foot}</footer>
@@ -359,6 +374,7 @@ PAGE = """<!doctype html>
 <div class="scrim" hidden></div>
 <script src="{root}assets/shared.js?v={version}" defer></script>
 <script src="{root}assets/chrome.js?v={version}" defer></script>
+<script src="{root}assets/account.js?v={version}" defer></script>{walk_js}
 </body></html>
 """
 
@@ -387,6 +403,11 @@ def page(**kw) -> str:
         ic_menu=ICON_MENU, ic_search=ICON_SEARCH, n_topics=NAV["count"], cur_learn=' aria-current="page"' if kw["path"] == "learn/" else "",
         sidebar=sidebar_html(kw["root"], kw.get("slug", ""), kw.get("phase", "")), slug=html.escape(kw.get("slug", "")),
         lessons=html.escape(",".join(kw.get("lessons", []))),
+        body_cls=' class="walkpage"' if kw.get("walk") else "",
+        main_cls=" has-walk" if kw.get("walk") else "",
+        walk_css=f'\n<link rel="stylesheet" href="{kw["root"]}assets/walk/walk.css?v={kw["version"]}">' if kw.get("walk") else "",
+        walk_js="".join(f'\n<script src="{kw["root"]}assets/walk/{f}?v={kw["version"]}" defer{" data-scene3d=" + chr(34) + kw["root"] + "assets/walk/scene3d.js?v=" + kw["version"] + chr(34) if f == "walk.js" else ""}></script>' for f in ("iso.js", "walk.js"))
+                + "".join(f'\n<script src="{kw["root"]}assets/{f}?v={kw["version"]}" defer></script>' for f in ("core/quizshared.js", "lessonquiz.js")) if kw.get("walk") else "",
     )
 
 
@@ -416,6 +437,27 @@ def sidebar_html(root: str, current_slug: str = "", current_phase: str = "") -> 
                    f'{ICON_CHEVRON}</button><ul class="nav-list" id="snav-{p["id"]}"{"" if here else " hidden"}>{"".join(lis)}</ul></div>')
     out.append("</div>")
     return "".join(out)
+
+
+def home_more() -> str:
+    """The lower part of the front page, in the HTML itself: the guides, every lesson by phase, and first questions."""
+    cols = []
+    for p in NAV["phases"]:
+        items = NAV["by_phase"].get(p["id"], [])
+        if items:
+            cols.append(f'<section><h3><a href="learn/phase-{p["n"]}/">Phase {p["n"]}: {html.escape(p["name"])}</a></h3><ul>'
+                        + "".join(f'<li><a href="learn/{a["slug"]}/">{html.escape(a["title"])}</a></li>' for a in items) + "</ul></section>")
+    every = [a for v in NAV["by_phase"].values() for a in v]
+    hours = round(sum(a["min"] for a in every) / 60)
+    faq = [("What is an AI engineer?", 'Someone who builds software around a ready-made AI model: a chat over company documents, or an agent that files tickets. <a href="what-is-ai-engineering/">Read what AI engineering is</a>.'),
+           ("Can I start with no experience?", "Yes, to read and understand. Every lesson starts with an everyday picture and explains new words. To build things you also need basic Python."),
+           ("How long does it take?", f'All {len(every)} lessons take about {hours} hours to read. With an hour a day, including practice, plan two to three months. <a href="how-to-become-an-ai-engineer/">Some of the day-by-day plans</a> take only one or two weeks.'),
+           ("In which order should I learn?", "Follow the phases: first search and RAG, then how language models work, then agents, frameworks and MCP, then production. Phase 0 is an optional warm-up."),
+           ("Is it free?", "Yes. All lessons, labs, quizzes and the game are free and open source. You need an account only if you want to save your progress on more than one device.")]
+    return ('<div id="home-static"><section class="hs-guides"><h2>Plan your way</h2><div>'
+            + "".join(f'<a href="{g["slug"]}/">{html.escape(g["nav"])}</a>' for g in build_guides.GUIDES) + '</div></section>'
+            f'<section><h2>All {len(every)} lessons</h2><div class="hs-all">{"".join(cols)}</div></section>'
+            '<section class="hs-faq"><h2>Questions before you start</h2>' + "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq) + "</section></div>")
 
 
 # ------------------------------------------------------------------ build
@@ -455,6 +497,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         level = info.get(rel, {}).get("level", "")
         minutes = info.get(rel, {}).get("min", 0)
         pub, mod = seo.file_dates(rel)
+        mod = max(mod, seo.LESSONS_REWRITTEN)
         articles.append(dict(rel=rel, slug=slugs[rel], title=title or slugs[rel], body=body, toc=toc, phase=pid,
                              one=one.strip(), level=level, min=minutes, lessons=anims_for.get(rel, []),
                              faq=seo.faq_pairs(md), words=len(seo.plain(md).split()), pub=pub, mod=mod))
@@ -486,19 +529,24 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
                 + "".join(f'<li><a href="../{x["slug"]}/">{html.escape(x["title"])}</a><p>{html.escape(seo.trim(x["one"], 140))}</p></li>' for x in picked)
                 + "</ul></aside>")
 
-    foot = (f'<p>{html.escape(seo.SITE_NAME)} is free and open source (MIT) by <a href="{seo.AUTHOR["url"]}" rel="noopener">{seo.AUTHOR["name"]}</a>. '
+    foot_text = (f'<p>{html.escape(seo.SITE_NAME)} is free and open source (MIT) by <a href="{seo.AUTHOR["url"]}" rel="noopener">{seo.AUTHOR["name"]}</a>. '
             f'<a href="{repo}/issues" rel="noopener">Report a mistake</a> · <a href="{repo}" rel="noopener">Source on GitHub</a>.</p>')
+    foot_for = lambda root: f'<nav class="foot-guides" aria-label="Guides">{build_guides.links(root)}</nav>{foot_text}'  # noqa: E731
 
     for pid, items in by_phase.items():
         phase = phase_label(pid, phases)
         for n, a in enumerate(items):
-            cta = "".join(f'<a class="primary" href="../../#{l["name"]}">Play the interactive lesson: {html.escape(l["title"])}</a>'
-                          for l in a["lessons"][:2])
+            md_text = (ROOT / a["rel"]).read_text(encoding="utf-8")
+            hand = HAND.get(a["slug"])
+            walk = walk_build.with_answer(hand, a["faq"], a["title"]) if hand else walk_build.auto(md_text, a["title"], seo.plain(a["one"]), a["lessons"][0], a["slug"], a["faq"])
+            walk_html = walk_build.render(a["slug"], walk, a["title"])
+            labs_here = [(k, m) for k, m in data["labs"]["meta"].items() if any(l["name"] in m["lessons"] for l in a["lessons"])]
+            cta = "".join(f'<a class="primary" href="../../#lab/{k}">Open the {html.escape(m["title"])}</a>' for k, m in labs_here)
             cta += f'<a href="{repo}/blob/main/{a["rel"]}" rel="noopener">Read on GitHub</a>'
             toc = ""
             if len(a["toc"]) >= 4:
                 toc = ('<details class="toc"><summary>On this page</summary><ol>'
-                       + "".join(f'<li><a href="#{hid}">{text}</a></li>' for hid, text in a["toc"]) + "</ol></details>")
+                       + "".join(f'<li><a href="#{hid}">{text}</a></li>' for hid, text in a["toc"] if hid != "watch-it") + "</ol></details>")
             prev_a, next_a = (items[n - 1] if n else None), (items[n + 1] if n + 1 < len(items) else None)
             pager = '<nav class="pager" aria-label="More lessons in this phase">'
             pager += (f'<a href="../{prev_a["slug"]}/"><span>Previous</span>{html.escape(prev_a["title"])}</a>' if prev_a else "<span></span>")
@@ -507,24 +555,43 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             crumbs = (f'<nav class="crumbs" aria-label="Breadcrumb"><a href="../../">{seo.SITE_NAME}</a> / '
                       f'<a href="../phase-{phase["n"]}/">Phase {phase["n"]}: {html.escape(phase["name"])}</a></nav>')
             meta_line = (f'<p class="meta-line">{html.escape(a["level"] or "Lesson")} · {a["min"]} min read · '
-                         f'Updated <time datetime="{a["mod"]}">{a["mod"]}</time> · By {seo.AUTHOR["name"]}</p>') if a["min"] else ""
+                         f'Updated <time datetime="{a["mod"]}">{a["mod"]}</time> · By <a href="{seo.AUTHOR["sameAs"][1]}" rel="noopener author">{seo.AUTHOR["name"]}</a></p>') if a["min"] else ""
             answer = f'<p class="answer-first"><strong>In short:</strong> {html.escape(seo.plain(a["one"]))}</p>' if a["one"] else ""
+            shot = ROOT / "docs" / "infographics" / f"{a['slug']}.jpg"
+            figure, stages = "", [s["s"] for s in walk["steps"] if s["tag"] == "build"]
+            if shot.exists():
+                (out / "learn" / a["slug"]).mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(shot, out / "learn" / a["slug"] / f"{a['slug']}-infographic.jpg")
+                alt = f"{a['title']} infographic. The steps: {'; '.join(stages)}." if stages else f"{a['title']} infographic."
+                figure = (f'<figure class="info"><img src="{a["slug"]}-infographic.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="{html.escape(alt, quote=True)}">'
+                          f'<figcaption>{html.escape(a["title"])} in one picture. You may use it with a link to this page.</figcaption></figure>')
+            names, quiz_html = {l["name"] for l in a["lessons"]}, ""
+            asks = [q for q in data.get("quiz", []) if names & set(q["anims"])]
+            if asks:
+                quiz_html = ('<section class="lq" id="lesson-quiz"><h2 id="test-yourself">Test yourself</h2>'
+                             + "".join(f'<details data-q="{html.escape(q["id"], quote=True)}"><summary>{html.escape(q["q"])}</summary><div>{q["a"]}</div></details>' for q in asks[:3])
+                             + f'<p role="status"></p><p><a href="../../quiz/#lesson={html.escape(a["lessons"][0]["name"])}">'
+                             + (f"All {len(asks)} questions of this lesson in the quiz" if len(asks) > 3 else "Open the full quiz") + "</a></p></section>")
             body_html = a["body"]
             if answer:   # the 'In short' box already says this; drop the identical 'In one line' paragraph that follows
                 body_html = re.sub(r"<p><strong>In one line:</strong>.*?</p>", "", body_html, count=1, flags=re.S)
-            body = (f"{crumbs}<h1>{html.escape(a['title'])}</h1>{meta_line}{answer}{cta and '<div class=cta>' + cta + '</div>'}{toc}"
-                    f"{body_html}{related(a, items, n)}{pager}")
-            body = body.replace("<div class=cta>", '<div class="cta">')
+            # the walk replaces the old looping animation in the article
+            body_html = re.sub(r'<h2 id="watch-it">.*?(?=<h2 |\Z)', "", body_html, count=1, flags=re.S)
+            body = (f"<div class='w-head'>{crumbs}<h1>{html.escape(a['title'])}</h1>{meta_line}</div>{answer}{walk_html}"
+                    f'<div class="full" id="full"><h2 id="full-lesson">The full lesson</h2>{figure}{cta and "<div class=cta>" + cta + "</div>"}{toc}'
+                    f"{body_html}{quiz_html}{related(a, items, n)}{pager}</div>")
+            body = body.replace("<div class='w-head'>", '<div class="w-head">').replace("<div class=cta>", '<div class="cta">')
             path = f"learn/{a['slug']}/"
-            title_t = seo.page_title(a["title"])
-            desc = seo.trim(a["one"])
-            ld = seo.article_ld(site, path, a, phase, repo, parent_name, parent_url, a["words"], a["faq"], a["pub"], a["mod"]) if site else []
+            title_t = SEARCH_TITLES.get(a["slug"]) or seo.page_title(a["title"])
+            desc = seo.snippet(a["one"], "With a step-by-step picture, code and interview questions.")
+            img = f"learn/{a['slug']}/{a['slug']}-infographic.jpg" if shot.exists() else None
+            ld = seo.article_ld(site, path, a, phase, repo, parent_name, parent_url, a["words"], a["faq"], a["pub"], a["mod"], img) if site else []
             target = out / path
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(page(
-                title=title_t, og_title=a["title"], desc=desc, path=path, root="../../", body=body, ld=ld, allow_ads=True, foot=foot,
+                title=title_t, og_title=title_t, desc=desc, path=path, root="../../", body=body, ld=ld, allow_ads=True, foot=foot_for("../../"), walk=True,
                 slug=a["slug"], lessons=[l["name"] for l in a["lessons"]],
-                extra_head=seo.head_meta(site, path, a["title"], desc, "article", a["pub"], a["mod"], f"Phase {phase['n']}: {phase['name']}"), **common),
+                extra_head=seo.head_meta(site, path, title_t, desc, "article", a["pub"], a["mod"], f"Phase {phase['n']}: {phase['name']}", img, f"{a['title']} infographic"), **common),
                 encoding="utf-8")
 
     # ---- one hub page per phase: a crawlable list with a short intro, linked from the index and from every lesson
@@ -550,12 +617,12 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         bits.append(f'<div class="cta"><a class="primary" href="../../#{items[0]["lessons"][0]["name"] if items[0]["lessons"] else ""}">Start with the interactive lesson</a>'
                     f'<a href="../../quiz/">Take the quiz</a></div>')
         path = phase["hub"]
-        d = seo.trim(f"{info_p.get('tagline', phase['name'])}. {blurb}", 158)
+        d = seo.snippet(f"{info_p.get('tagline', phase['name'])}. {blurb}", f"{len(items)} free lessons with step-by-step pictures and code.", 158)
         ttl = seo.page_title(f"Phase {phase['n']}: {phase['name']} lessons")
         (out / path).mkdir(parents=True, exist_ok=True)
         (out / path / "index.html").write_text(page(
             title=ttl, og_title=f"Phase {phase['n']}: {phase['name']}", desc=d, path=path, root="../../", body="".join(bits), phase=pid,
-            ld=seo.hub_ld(site, path, phase, items, repo, parent_name, parent_url, d) if site else [], allow_ads=True, og_type="website", foot=foot,
+            ld=seo.hub_ld(site, path, phase, items, repo, parent_name, parent_url, d) if site else [], allow_ads=True, og_type="website", foot=foot_for("../../"),
             extra_head=seo.head_meta(site, path, f"Phase {phase['n']}: {phase['name']}", d, "website"), **common), encoding="utf-8")
 
     # ---- glossary: every term as a DefinedTerm (good for 'what is X' questions)
@@ -571,7 +638,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             title=seo.page_title("AI Engineering Glossary: plain-English definitions"), og_title="AI engineering glossary", desc=d, path=gloss_path,
             root="../", body=('<nav class="crumbs" aria-label="Breadcrumb"><a href="../">' + seo.SITE_NAME + '</a></nav><h1>AI engineering glossary</h1>'
                               f'<p class="answer-first">{html.escape(d)}</p><dl class="glossary">{rows}</dl>'),
-            ld=seo.glossary_ld(site, gloss_path, terms, repo, parent_name, parent_url) if site else [], allow_ads=True, og_type="website", foot=foot,
+            ld=seo.glossary_ld(site, gloss_path, terms, repo, parent_name, parent_url) if site else [], allow_ads=True, og_type="website", foot=foot_for("../"),
             extra_head=seo.head_meta(site, gloss_path, "AI engineering glossary", d, "website"), **common), encoding="utf-8")
 
     # ---- the index of all lessons
@@ -597,9 +664,20 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
     d = (f"{len(articles)} free lessons on machine learning basics, RAG, LLMs, agents, MCP, production AI, fine-tuning and multimodal AI, "
          "each with an animated diagram.")
     (learn / "index.html").write_text(page(
-        title="All AI Engineering Lessons: RAG, LLMs, Agents, MCP | " + seo.SITE_NAME, og_title="All AI engineering lessons", desc=seo.trim(d, 158),
-        path="learn/", root="../", body=intro + "".join(sections), ld=ld_index, allow_ads=True, og_type="website", foot=foot,
+        title="All AI Engineering Lessons: RAG, LLMs, Agents, MCP", og_title="All AI engineering lessons", desc=seo.trim(d, 158),
+        path="learn/", root="../", body=intro + "".join(sections), ld=ld_index, allow_ads=True, og_type="website", foot=foot_for("../"),
         extra_head=seo.head_meta(site, "learn/", "All AI engineering lessons", seo.trim(d, 158), "website"), **common), encoding="utf-8")
+
+    # Personal dashboard: filled in by account.js once the visitor logs in (MSD Roadmap Accounts plugin on the same domain).
+    (out / "dashboard").mkdir(parents=True, exist_ok=True)
+    dash_body = ('<div id="acct-dashboard" class="acct-dash" aria-live="polite"><noscript><p>Your dashboard needs JavaScript.</p></noscript></div>'
+                 f'<script src="../assets/play/incidents.js?v={version}" defer></script>')
+    (out / "dashboard" / "index.html").write_text(page(
+        title="Your dashboard | " + seo.SITE_NAME, og_title="Your AI Engineer Roadmap dashboard", desc="Your lessons, quiz cards, game XP, badges and streak.",
+        path="dashboard/", root="../", body=dash_body, og_type="website", foot=foot_for("../"),
+        extra_head='<meta name="robots" content="noindex,follow">\n', **common), encoding="utf-8")
+
+    guides = build_guides.write(out, site, common, foot_for, linker, ROOT, render, page)
 
     if site:
         urls = [("", None, "1.0", "weekly"), ("learn/", None, "0.9", "weekly"), ("play/", None, "0.8", "weekly"), ("quiz/", None, "0.6", "monthly")]
@@ -607,10 +685,13 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         if gloss_path:
             urls.append((gloss_path, None, "0.7", "monthly"))
         urls += [(f"learn/{a['slug']}/", a["mod"], "0.7", "monthly") for a in articles]
+        urls += [(path, mod, "0.9", "monthly") for path, mod in guides]
         today = datetime.date.today().isoformat()
         xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
         for u, last, prio, freq in urls:
             img = f"<image:image><image:loc>{html.escape(site)}/{seo.OG_IMAGE}</image:loc></image:image>" if u == "" else ""
+            if u.startswith("learn/") and (out / u / f"{u.split('/')[1]}-infographic.jpg").exists():
+                img = f"<image:image><image:loc>{html.escape(site)}/{u}{u.split('/')[1]}-infographic.jpg</image:loc></image:image>"
             xml.append(f"<url><loc>{html.escape(site)}/{u}</loc><lastmod>{last or today}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority>{img}</url>")
         xml.append("</urlset>")
         (out / "sitemap.xml").write_text("\n".join(xml) + "\n", encoding="utf-8")
@@ -621,6 +702,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         for pid in sorted(by_phase):
             phase = phase_label(pid, phases)
             sects.append((f"Phase {phase['n']}: {phase['name']}", [(x["title"], f"{site}/learn/{x['slug']}/", seo.trim(x["one"], 200)) for x in by_phase[pid]]))
+        sects.insert(1, ("Guides", [(g["nav"], f"{site}/{g['slug']}/", g["title"]) for g in build_guides.GUIDES]))
         (out / "llms.txt").write_text(seo.llms_txt(site, summary, sects, [("Source code and demos", repo, "Runnable Python demos with tests, MIT license")]), encoding="utf-8")
         (out / "llms-full.txt").write_text(seo.llms_full(site, summary, articles), encoding="utf-8")
     return len(articles)
@@ -630,14 +712,15 @@ def add_head_tags(page_html: str, path: str, extra_nav: bool = True, data: dict 
     """Canonical, Open Graph, Twitter card, JSON-LD and the parent-site link for the interactive home page and the quiz."""
     site = env("SITE_URL")
     parent_url, parent_name = env("PARENT_SITE_URL"), env("PARENT_SITE_NAME") or "Main site"
+    page_html = page_html.replace("__HOME_MORE__", home_more(), 1)
     if site:
         m = re.search(r'<meta name="description" content="([^"]*)"', page_html)
         t = re.search(r"<title>([^<]*)</title>", page_html)
         desc = html.unescape(m.group(1)) if m else seo.SITE_NAME
         title = html.unescape(t.group(1)) if t else seo.SITE_NAME
         if path == "":   # a keyword-bearing title and a description that fits in a search result
-            title = "AI Engineer Roadmap: learn RAG, LLMs, agents, MCP and production AI"
-            desc = ("Free interactive AI engineering course: animated lessons, hands-on labs and quizzes on RAG, LLM internals, agents, MCP, "
+            title = "AI Engineer Roadmap: Learn RAG, LLMs, Agents and MCP"
+            desc = ("Free AI engineering course in 3D pictures: step-by-step lessons, labs and quizzes on RAG, LLM internals, agents, MCP, "
                     "fine-tuning and multimodal AI.")
             page_html = re.sub(r"<title>[^<]*</title>", f"<title>{html.escape(title)}</title>", page_html, count=1)
             page_html = re.sub(r'<meta name="description" content="[^"]*"', f'<meta name="description" content="{html.escape(desc, quote=True)}"', page_html, count=1)
@@ -650,9 +733,8 @@ def add_head_tags(page_html: str, path: str, extra_nav: bool = True, data: dict 
         page_html = page_html.replace("</head>", extra + "</head>", 1)
         # the interactive page is script-rendered: give crawlers and no-JS readers the real lesson list too
         if path == "" and data:
-            links = "".join(f'<li><a href="learn/{a_slug}/">{html.escape(a_title)}</a></li>' for a_slug, a_title in data.get("_crawl", []))
-            if links:
-                page_html = re.sub(r"</p></noscript>", lambda m: f"</p><h1>AI Engineer Roadmap</h1><p>{html.escape(desc)}</p><ul>{links}</ul></noscript>", page_html, count=1)
+            total = sum(len(v) for v in NAV["by_phase"].values())
+            page_html = re.sub(r"(<p class=\"lead\">)\d+ free lessons", lambda m: f"{m[1]}{total} free lessons", page_html, count=1)
     ads = env("ADSENSE_CLIENT")
     if ads and "adsbygoogle.js" not in page_html:
         page_html = page_html.replace("</head>", f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={html.escape(ads)}"\n     crossorigin="anonymous"></script>\n</head>', 1)

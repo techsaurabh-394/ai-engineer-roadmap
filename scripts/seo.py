@@ -53,6 +53,15 @@ def plain(md: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+def snippet(text: str, more: str, limit: int = 155) -> str:
+    """trim(), and when the result is short, say what else the page holds, as far as it fits."""
+    d = trim(text, limit)
+    for tail in (more, " ".join(re.split(r"(?<=\.) ", more)[:1])):
+        if len(d) < 115 and len(d) + 1 + len(tail) <= 160:
+            return d + ("" if d[-1] in ".!?…" else ".") + " " + tail
+    return d
+
+
 def trim(text: str, limit: int = 155) -> str:
     """Fit text into a snippet. Prefer whole sentences, then a clause break (comma/semicolon/colon), then a word."""
     text = plain(text)
@@ -93,6 +102,9 @@ def _git(args: list) -> str:
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=20).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+LESSONS_REWRITTEN = "2026-12-31"   # every lesson got its step-by-step part and infographic on this day; that text lives in scripts/, not in the lesson file
 
 
 def file_dates(rel: str) -> tuple:
@@ -139,12 +151,12 @@ def org(site: str, parent_name: str, parent_url: str, repo: str) -> dict:
     return {"@type": "Organization", "name": parent_name or SITE_NAME, "url": parent_url or repo}
 
 
-def article_ld(site, path, a, phase, repo, parent_name, parent_url, words, faq, date_pub, date_mod):
+def article_ld(site, path, a, phase, repo, parent_name, parent_url, words, faq, date_pub, date_mod, image=None):
     url = f"{site}/{path}"
     art = {"@context": "https://schema.org", "@type": "TechArticle", "@id": url + "#article", "headline": a["title"][:110],
            "description": trim(a["one"], 300), "url": url, "mainEntityOfPage": url, "inLanguage": "en",
            "author": AUTHOR, "publisher": org(site, parent_name, parent_url, repo),
-           "image": f"{site}/{OG_IMAGE}", "datePublished": date_pub, "dateModified": date_mod,
+           "image": f"{site}/{image or OG_IMAGE}", "datePublished": date_pub, "dateModified": date_mod,
            "proficiencyLevel": a["level"] or None, "timeRequired": f"PT{a['min']}M" if a["min"] else None,
            "wordCount": words, "isAccessibleForFree": True, "learningResourceType": "Tutorial",
            "educationalLevel": a["level"] or None, "keywords": KEYWORDS_BY_PHASE.get(a["phase"], ""),
@@ -197,14 +209,15 @@ def home_ld(site, repo, parent_name, parent_url, phases, n_lessons, n_labs):
 
 
 # ------------------------------------------------------------------ <head> additions
-def head_meta(site, path, title, desc, kind="article", published=None, modified=None, section=None):
+def head_meta(site, path, title, desc, kind="article", published=None, modified=None, section=None, image=None, image_alt=""):
     """Open Graph, Twitter card and robots tags. Needs absolute URLs, so it returns '' without SITE_URL."""
     if not site:
         return ""
-    url, img = f"{site}/{path}", f"{site}/{OG_IMAGE}"
+    url, img = f"{site}/{path}", f"{site}/{image or OG_IMAGE}"
+    size = (1200, 630) if image else OG_SIZE
     t = [("robots", "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"), ("author", AUTHOR["name"])]
-    p = [("og:site_name", SITE_NAME), ("og:locale", "en"), ("og:image", img), ("og:image:width", str(OG_SIZE[0])),
-         ("og:image:height", str(OG_SIZE[1])), ("og:image:alt", "AI Engineer Roadmap: learn RAG, LLMs, agents, MCP and production AI")]
+    p = [("og:site_name", SITE_NAME), ("og:locale", "en"), ("og:image", img), ("og:image:width", str(size[0])),
+         ("og:image:height", str(size[1])), ("og:image:alt", image_alt or "AI Engineer Roadmap: learn RAG, LLMs, agents, MCP and production AI")]
     if kind == "article":
         if published:
             p.append(("article:published_time", published))

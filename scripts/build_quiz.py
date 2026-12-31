@@ -24,7 +24,7 @@ LINKS = pathlib.Path(__file__).resolve().parent / "quiz_links.json"
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Engineer Roadmap: quiz</title>
+<title>AI Engineering Quiz: Free Questions on RAG, LLMs and Agents</title>
 <meta name="description" content="__COUNT__ self-check flash cards on ML basics, RAG, LLMs, agents, MCP, production AI, fine-tuning and multimodal AI. Free, with spaced repetition.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="__FAVICON__">
@@ -40,6 +40,7 @@ __THEME_BOOT__
 <nav class="topnav" aria-label="Sections"><a href="../">Lessons</a><a href="../#roadmap">Roadmap</a><a href="../play/">Play</a><a href="./" aria-current="page">Quiz</a><a href="../learn/">Articles</a></nav>
 <span class="grow"></span>
 <a class="icon-btn only-narrow" href="../">Lessons</a>
+<a class="icon-btn acct-btn" href="../dashboard/" data-acct><span class="acct-ava" aria-hidden="true"></span><span class="acct-label">Log in</span></a>
 <button id="theme" class="icon-btn" type="button" aria-label="Change theme"></button>
 <a class="icon-btn" href="__REPO__" rel="noopener"><span class="name-long">GitHub</span><span class="sr-only">repository</span></a>
 </header>

@@ -28,6 +28,7 @@
   function seenIn(phaseId) { return LESSONS.filter(function (l) { return l.phase === phaseId && isDone(l.name); }).length; }
 
   // ---------------------------------------------------------------- small pieces
+  function url(l) { return 'learn/' + l.slug + '/'; }   // every lesson is its own page
   function labsFor(lesson) {
     return Object.keys(LABS).filter(function (id) { return AIER.labs[id] && LABS[id].lessons.indexOf(lesson.name) !== -1; });
   }
@@ -70,7 +71,7 @@
         h('span.phase-dot'), h('span.t', 'Phase ' + p.n + ': ' + p.name), h('span.n', seenIn(p.id) + '/' + LESSONS.filter(function (l) { return l.phase === p.id; }).length), icon('chevron', 'sm'));
       var ul = h('ul.nav-list', { id: listId, hidden: !expanded });
       items.forEach(function (l) {
-        ul.appendChild(h('li', h('a', { href: '#' + l.name, 'aria-current': current && current.name === l.name ? 'page' : null },
+        ul.appendChild(h('li', h('a', { href: url(l), 'aria-current': current && current.name === l.name ? 'page' : null },
           h('span.t', l.title),
           labsFor(l).length ? h('span.has-lab', { title: 'Has a hands-on lab' }, icon('flask', 'sm'), h('span.sr-only', ' (has a lab)')) : null,
           progress.marks[l.name] ? h('span.star', { title: 'Bookmarked' }, icon('star', 'sm'), h('span.sr-only', ' (bookmarked)')) : null,
@@ -509,7 +510,7 @@
 
   // ---------------------------------------------------------------- home
   function topicRow(l) {
-    return h('li', h('a', { href: '#' + l.name }, h('span.t', l.title, labsFor(l).length ? h('span.chip.accent', { style: { 'margin-left': '8px' } }, icon('flask', 'sm'), 'lab') : null),
+    return h('li', h('a', { href: url(l) }, h('span.t', l.title, labsFor(l).length ? h('span.chip.accent', { style: { 'margin-left': '8px' } }, icon('flask', 'sm'), 'lab') : null),
       levelEl(level(l)), h('span.m', progress.marks[l.name] ? '★ ' : '', isDone(l.name) ? 'completed' : minutes(l) + ' min')));
   }
   function heroArt() {
@@ -571,7 +572,7 @@
         h('div.smap-label', h('span.phase-dot'), h('span.t', 'Phase ' + p.n + ': ' + p.name), h('span.n', done + '/' + items.length)),
         h('div.smap-cells', items.map(function (l) {
           var cls = 'a.scell' + (isDone(l.name) ? '.is-done' : '') + (progress.marks[l.name] ? '.is-marked' : '');
-          var c = h(cls, { href: '#' + l.name, style: { '--i': String(i++) }, dataset: { t: l.title, d: level(l) + ' · ' + minutes(l) + ' min · ' + (isDone(l.name) ? 'Completed' : 'Ready to study') } },
+          var c = h(cls, { href: url(l), style: { '--i': String(i++) }, dataset: { t: l.title, d: level(l) + ' · ' + minutes(l) + ' min · ' + (isDone(l.name) ? 'Completed' : 'Ready to study') } },
             h('span.sr-only', l.title + (isDone(l.name) ? ' (completed)' : '')));
           c.addEventListener('pointerenter', function () { tipShow(c); }); c.addEventListener('pointerleave', tipHide);
           c.addEventListener('focus', function () { tipShow(c); }); c.addEventListener('blur', tipHide);
@@ -593,60 +594,60 @@
   }
   function tipHide() { if (tip) tip.classList.remove('on'); }
 
+  // ---------------------------------------------------------------- the front page: twelve phases on one 3D route
+  var STOP = { '00': ['block', 'chart', 'blue'], '01': ['block', 'search', 'teal'], '02': ['block', 'sort', 'rose'], '03': ['model', '', 'violet'], '04': ['block', 'tool', 'amber'], '05': ['layers', '', 'blue'],
+    '06': ['block', 'link', 'teal'], '07': ['server', '', 'blue'], '10': ['block', 'edit', 'amber'], '11': ['block', 'image', 'violet'], '12': ['block', 'star', 'amber'], '13': ['block', 'shield', 'teal'] };
+  var routeStage = null;
+  function routeMap() {
+    var P = D.phases.filter(function (p) { return LESSONS.some(function (l) { return l.phase === p.id; }); }), cols = 4, now = -1;
+    var nodes = P.map(function (p, i) { var row = Math.floor(i / cols), c = i % cols, x = row % 2 ? cols - 1 - c : c, k = STOP[p.id] || ['block', 'target', 'blue']; return { id: 'p' + p.id, k: k[0], i: k[1], c: k[2], x: (x - 1.5) * 232, y: (row - 1) * 196 + (c % 2 ? 26 : 0), label: p.name, num: String(p.n), sub: seenIn(p.id) ? seenIn(p.id) + ' done' : '' }; });
+    var links = P.slice(1).map(function (p, i) { var a = nodes[i], b = nodes[i + 1]; return [a.id, b.id, '', Math.abs(a.x - b.x) < 60 ? 'line' : '']; });
+    var ids = nodes.map(function (n) { return n.id; }), steps = P.map(function (p, i) { return { add: i ? [] : ids, hot: [ids[i]], all: 1, flow: i ? [[ids[i - 1], ids[i]]] : [] }; });
+    var pic = h('div.w-pic'), panel = h('div.r-panel', { 'aria-live': 'polite' }), rail = h('ol.w-rail', { 'aria-label': 'Phases' });
+    var box = h('section.walk.live.route', { 'aria-label': 'The twelve phases of the course' }, h('div.w-stage', pic, h('p.r-tip', 'Drag to turn. Click a stop.')), panel, rail);
+    function show(i) {
+      if (i === now) return; now = i; var p = P[i], items = LESSONS.filter(function (l) { return l.phase === p.id; }), seen = seenIn(p.id), info = (D.roadmap && D.roadmap.phases && D.roadmap.phases[p.id]) || {}, first = items.filter(function (x) { return !isDone(x.name); })[0] || items[0], mins = 0;
+      items.forEach(function (l) { mins += minutes(l); }); ui.clear(panel);
+      panel.appendChild(h('p.w-tag', 'Phase ' + p.n + ' of ' + (P.length - 1))); panel.appendChild(h('h2', p.name)); if (info.why) panel.appendChild(h('p.r-why', String(info.why).split(/(?<=\.)\s+/).slice(0, 1).join(' ')));
+      panel.appendChild(h('p.r-meta', items.length + ' lessons, about ' + hours(mins) + (seen ? '. ' + seen + ' done.' : '.')));
+      panel.appendChild(h('ul.r-list', items.map(function (l) { return h('li' + (isDone(l.name) ? '.done' : ''), h('a', { href: url(l) }, l.title)); })));
+      panel.appendChild(h('div.w-bar', h('a.w-next', { href: url(first) }, h('span', seen ? 'Continue: ' + first.title : 'Start: ' + first.title), icon('next'))));
+      [].forEach.call(rail.children, function (x, k) { x.className = k < i ? 'past' : k === i ? 'now' : ''; }); if (routeStage) routeStage.step(i);
+    }
+    P.forEach(function (p, i) { rail.appendChild(h('li', h('button', { type: 'button', 'aria-label': 'Phase ' + p.n + ': ' + p.name, onclick: function () { show(i); } }, h('i', String(p.n)), h('span', p.name)))); });
+    root.requestAnimationFrame(function () { if (!root.ISO) return; routeStage = root.ISO.stage(pic, { nodes: nodes, links: links, steps: steps }, { padTop: 10, padBottom: 20, wait: 500, onPick: function (id) { show(ids.indexOf(id)); } }); var i = now; now = -1; show(i); cleanup.push(function () { routeStage.destroy(); routeStage = null; }); });
+    var start = 0; P.some(function (p, i) { var it = LESSONS.filter(function (l) { return l.phase === p.id; }); if (it.some(function (l) { return !isDone(l.name); })) { start = i; return true; } return false; });
+    show(start); return box;
+  }
+
+  var TOP = doc.querySelector('.home-top'), STATIC = doc.getElementById('home-static');   // guides, every lesson and first questions: already in the HTML
   function renderHome() {
     teardown(); cur = null;
-    var main = ui.clear($('#main'));
+    var main = $('#main'); [].slice.call(main.childNodes).forEach(function (x) { if (x !== TOP) main.removeChild(x); });
     $('#dock').hidden = true;
     doc.title = 'AI Engineer Roadmap: interactive lessons';
-    var labs = availableLabs();
-    var first = LESSONS[0];
-    main.appendChild(h('section.hero',
-      h('div', h('span.eyebrow', icon('spark', 'sm'), 'Free · open source · no sign-up'),
-        h('h1', 'Learn AI engineering by ', h('em', 'playing with it')),
-        h('p.lead', D.counts.lessons + ' short step-by-step lessons' + (labs.length ? ', ' + labs.length + ' hands-on labs' : '') + ' and ' + D.counts.questions + ' quiz questions on RAG, LLMs, agents, MCP and production AI.'),
-        h('div.cta', h('a.btn.primary', { href: '#' + first.name }, icon('play'), 'Start with lesson 1'),
-          labs.length ? h('a.btn', { href: '#lab/' + labs[0] }, icon('flask'), 'Open a lab') : null,
-          h('a.btn', { href: '#topics' }, icon('book'), 'Browse all topics'),
-          h('a.btn', { href: '#roadmap' }, icon('spark'), 'See the roadmap'),
-          h('a.btn', { href: 'quiz/' }, icon('quiz'), 'Take the quiz')),
-        labs.length ? h('p.note', icon('info', 'sm'), h('span', 'The labs run small teaching models with hand-picked numbers from this repo’s Python demos. They are not real LLMs.')) : null),
-      heroArt()));
-
-    if (progress.last && BY[progress.last]) {
-      var l = BY[progress.last];
-      main.appendChild(h('a.card.continue', { href: '#' + l.name }, icon('play'), h('span', h('span.k', 'Continue where you left off'), h('br'), h('span.t', l.title)), h('span.grow', { style: { flex: '1' } }), phaseChip(PHASE[l.phase])));
-    }
-
-    main.appendChild(dashboard());
-    main.appendChild(syllabusMap());
+    var seenT = {}; LESSONS.forEach(function (l) { l.topics.forEach(function (t) { seenT[t.path] = 1; }); }); var pages = Object.keys(seenT).length;
+    var labs = availableLabs(), started = LESSONS.some(function (l) { return isDone(l.name); }) || progress.recent.length > 0;
+    var back = progress.recent.filter(function (n) { return BY[n]; })[0], l0 = back ? BY[back] : LESSONS[0];
+    var cta = h('div.cta', h('a.btn.primary', { href: url(l0) }, icon('play'), back ? 'Continue: ' + l0.title : 'Start with lesson 1'), h('a.btn', { href: 'play/' }, 'Play the game')), old = TOP.querySelector('.cta');
+    if (old) TOP.removeChild(old);
+    TOP.appendChild(cta); if (TOP.parentNode !== main) main.appendChild(TOP);   // the headline from the HTML stays in place, so it is painted once
+    main.appendChild(routeMap());
 
     if (labs.length) {
-      main.appendChild(h('div.section-head', h('h2', 'Hands-on labs'), h('p', 'Change an input and watch the numbers move.')));
-      main.appendChild(h('div.grid-labs', labs.map(function (id) {
-        var m = LABS[id], p = PHASE[m.phase];
-        return h('a.card.lab-card', { href: '#lab/' + id }, h('h3', m.title), h('p', m.blurb),
-          h('div.foot', p ? phaseChip(p) : null, h('span.chip.accent', icon('flask', 'sm'), m.verb || 'Interactive')));
+      main.appendChild(h('div.section-head', h('h2', 'Labs: change it and see what happens'), h('p', 'Small teaching models with example numbers. They run in your browser.')));
+      main.appendChild(h('div.lab-rows', labs.map(function (id) {
+        var m = LABS[id];
+        return h('a.lab-row', { href: '#lab/' + id }, h('b', m.title), h('span', m.blurb));
       })));
     }
-
-    main.appendChild(h('div.section-head', h('h2', 'The roadmap'), h('p', D.phases.length + ' phases, from the ML basics and your first RAG pipeline to running, tuning and extending AI in production. ', h('a', { href: '#roadmap' }, 'See the full explanation'))));
-    main.appendChild(h('div.grid-phases', D.phases.map(function (p) {
-      var items = LESSONS.filter(function (x) { return x.phase === p.id; }), mins = 0, lv = { Beginner: 0, Intermediate: 0, Advanced: 0 };
-      items.forEach(function (x) { mins += minutes(x); if (lv[level(x)] !== undefined) lv[level(x)] += 1; });
-      var seen = seenIn(p.id), pct = items.length ? Math.round(seen / items.length * 100) : 0;
-      return h('article.card.phase-card', { dataset: { phase: p.id } },
-        h('div', { style: { display: 'flex', 'justify-content': 'space-between', gap: '12px', 'align-items': 'flex-start' } },
-          h('div', h('p.ph', h('span.phase-dot'), 'Phase ' + p.n), h('h3', p.name)),
-          h('span.ring', { style: { '--v': String(pct) }, role: 'img', 'aria-label': seen + ' of ' + items.length + ' lessons viewed' }, seen + '/' + items.length)),
-        h('p.meta', h('span', items.length + ' lessons'), h('span', '≈ ' + (mins >= 90 ? AIER.py.fixed(mins / 60, 1) + ' h' : mins + ' min') + ' of reading')),
-        h('div.levelbar', { role: 'img', 'aria-label': lv.Beginner + ' beginner, ' + lv.Intermediate + ' intermediate, ' + lv.Advanced + ' advanced lessons' },
-          h('i.b', { style: { flex: String(lv.Beginner) } }), h('i.i', { style: { flex: String(lv.Intermediate) } }), h('i.a', { style: { flex: String(lv.Advanced) } })),
-        h('p.muted', { style: { 'font-size': 'var(--fs-xs)' } }, lv.Beginner + ' beginner · ' + lv.Intermediate + ' intermediate · ' + lv.Advanced + ' advanced'),
-        h('div', { style: { display: 'flex', gap: '8px', 'flex-wrap': 'wrap', 'margin-top': '12px' } },
-          h('a.btn.small.primary', { href: '#' + (items.filter(function (x) { return !isDone(x.name); })[0] || items[0]).name }, seen ? 'Continue' : 'Start', icon('next', 'sm')),
-          h('a.btn.small', { href: 'quiz/#phase=' + p.dir }, icon('quiz', 'sm'), 'Quiz')),
-        h('details', h('summary', icon('chevron', 'sm'), 'All ' + items.length + ' lessons'), h('ul.topic-rows', items.map(topicRow))));
-    })));
+    main.appendChild(h('section.home-more',
+      h('a', { href: 'quiz/' }, h('b', 'Test yourself'), h('span', D.counts.questions + ' quiz questions with answers')),
+      h('a', { href: 'play/' }, h('b', 'AI On-Call'), h('span', 'A game: an AI system broke, and you repair it')),
+      h('a', { href: 'glossary/' }, h('b', 'Glossary'), h('span', 'Every hard word in one plain sentence')),
+      h('a', { href: '#roadmap' }, h('b', 'Study plan'), h('span', 'Why the phases come in this order'))));
+    if (started) { main.appendChild(dashboard()); main.appendChild(syllabusMap()); }
+    if (STATIC) main.appendChild(STATIC);
     main.appendChild(footer());
     renderSidebar(null); root.scrollTo(0, 0);
   }
@@ -698,7 +699,7 @@
         results.appendChild(h('section.bsec', { dataset: { phase: p.id } },
           h('h2', h('span.phase-dot'), 'Phase ' + p.n + ': ' + p.name, h('small', done + '/' + all.length + ' done')),
           h('div.bgrid', items.map(function (l) {
-            return h('a.card.bcard' + (isDone(l.name) ? '.is-done' : ''), { href: '#' + l.name },
+            return h('a.card.bcard' + (isDone(l.name) ? '.is-done' : ''), { href: url(l) },
               h('span.bt', l.title, isDone(l.name) ? h('span.tick', { title: 'Completed' }, icon('check', 'sm')) : null, progress.marks[l.name] ? h('span.star', { title: 'Bookmarked' }, icon('star', 'sm')) : null),
               h('span.bs', l.sub),
               h('span.bf', levelEl(level(l)), h('span.m', icon('clock', 'sm'), minutes(l) + ' min'), labsFor(l).length ? h('span.chip.accent', icon('flask', 'sm'), 'lab') : null));
@@ -731,7 +732,7 @@
       });
       LESSONS.forEach(function (l) {
         var hay = hayOf(l);
-        if (w.every(function (x) { return hay.indexOf(x) !== -1; })) out.push({ href: '#' + l.name, t: l.title, k: 'Phase ' + PHASE[l.phase].n, s: l.sub, boost: l.title.toLowerCase().indexOf(w[0] || '~') === 0 ? 0 : 1 });
+        if (w.every(function (x) { return hay.indexOf(x) !== -1; })) out.push({ href: url(l), t: l.title, k: 'Phase ' + PHASE[l.phase].n, s: l.sub, boost: l.title.toLowerCase().indexOf(w[0] || '~') === 0 ? 0 : 1 });
       });
       out.sort(function (a, b) { return (a.boost || 0) - (b.boost || 0); });
       return out.slice(0, 8);
@@ -849,7 +850,7 @@
     if (hash === 'topics' && !BY.topics) { renderBrowse(); return; }
     if (hash === 'roadmap' && !BY.roadmap) { renderRoadmap(); return; }
     if (hash.indexOf('lab/') === 0 && LABS[hash.slice(4)] && AIER.labs[hash.slice(4)]) { renderLab(hash.slice(4)); return; }
-    if (BY[hash]) { renderLesson(BY[hash]); return; }
+    if (BY[hash]) { root.location.replace(url(BY[hash])); return; }   // old links to #lesson-name open the lesson page
     renderHome();
     if (hash && hash.indexOf('lab/') !== 0) toast('No lesson called "' + hash + '". Showing the home page.');
   }
@@ -869,7 +870,7 @@
       var el = $(s); if (!el) return;
       el.addEventListener('input', function () { setQuery(el.value, el); });
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { var a = $('#nav .nav-list a'); if (a) { root.location.hash = a.getAttribute('href'); el.blur(); } }
+        if (e.key === 'Enter') { var a = $('#nav .nav-list a'); if (a) root.location.href = a.href; }
         if (e.key === 'Escape') { el.value = ''; setQuery('', null); el.blur(); }
       });
     });

@@ -9,6 +9,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import seo  # noqa: E402
+from search_titles import SEARCH_TITLES  # noqa: E402
 
 SITE = "https://example.test/roadmap"
 
@@ -31,6 +32,11 @@ def test_page_title_stays_short():
     assert seo.page_title("Short") == "Short | AI Engineer Roadmap"
     long = "A" * 55
     assert seo.page_title(long) == long
+
+
+def test_search_titles_fit_and_are_unique():
+    assert all(20 <= len(t) <= 60 for t in SEARCH_TITLES.values())
+    assert len(set(SEARCH_TITLES.values())) == len(SEARCH_TITLES)
 
 
 def test_faq_pairs_come_from_the_lessons_own_questions():

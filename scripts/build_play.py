@@ -18,14 +18,14 @@ import shutil
 
 SRC = pathlib.Path(__file__).resolve().parent / "site" / "play"
 TITLE = "AI On-Call: a free game where you debug failing AI systems"
-DESC = ("You are the on-call AI engineer. A chatbot is giving wrong answers, an agent is burning the budget. "
-        "Read the logs, trace the requests, change the config and deploy the fix. Free, in the browser, no sign-up.")
+DESC = ("Free browser game: a chatbot gives wrong answers and an AI agent burns the budget. Follow the request, find the broken part and repair it. No sign-up.")
 
 BODY = """<a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
 <a class="brand" href="../"><span class="logo" aria-hidden="true">AI</span><span><span class="name-long">AI Engineer </span>Roadmap</span></a>
 <nav class="topnav" aria-label="Sections"><a href="../">Lessons</a><a href="../#topics">Topics</a><a href="../#roadmap">Roadmap</a><a href="./" aria-current="page">Play</a><a href="../quiz/">Quiz</a><a href="../learn/">Articles</a></nav>__PARENT__
 <span class="grow"></span>
+<a class="icon-btn acct-btn" href="../dashboard/" data-acct><span class="acct-ava" aria-hidden="true"></span><span class="acct-label">Log in</span></a>
 <button id="theme" class="icon-btn" type="button" aria-label="Change theme"></button>
 <a class="icon-btn" href="__REPO__" rel="noopener"><span class="name-long">GitHub</span><span class="sr-only">repository</span></a>
 </header>
@@ -35,16 +35,17 @@ BODY = """<a class="skip" href="#main">Skip to the content</a>
 <div class="hub-head">
 <div class="hub-intro">
 <h1>AI On-Call</h1>
-<p>You are the on-call AI engineer and something in production just broke. Read the logs, trace the failing requests through the pipeline, find the real causes, and deploy a fix that brings every service level back to green. Fewer commands and a lower bill rank higher.</p>
+<p>You are the on-call AI engineer and something in production just broke. Follow a request through the system, find the place where it goes wrong, and repair it. You need no code. Fewer moves and a lower bill rank higher.</p>
 <div class="acts"><a class="pbtn" href="#/drill">Start the 2-minute drill</a><button class="pbtn quiet" type="button" data-help>How to play</button></div>
-<ol class="steps3"><li><code>logs</code> and <code>trace</code> show what is failing and where</li><li><code>set</code> and <code>replay</code> stage a fix and test it</li><li><code>deploy</code> ships it once every target is green</li></ol>
+<ol class="steps3"><li>Look: which requests fail, and where?</li><li>Change a setting and test it</li><li>Put it live when everything is green</li></ol>
 </div>
 <aside class="me" aria-label="Your progress">
+<div class="me-who"><span class="acct-ava big ghost">?</span><div><b>Guest engineer</b><span>Progress saved in this browser only</span></div></div>
 <div><div class="rank" id="hub-rank">Intern</div><div class="xp" id="hub-xp">0 XP</div></div>
 <div><div class="xpbar"><b id="hub-bar" style="width:0"></b></div><div class="next" id="hub-next"></div></div>
 <div class="me-stats"><div><b id="hub-res">0</b><span>incidents resolved</span></div><div><b id="hub-bn">0</b><span>badges earned</span></div></div>
 <div class="streak"><b id="hub-streak">0</b><span id="hub-streak-w">day streak</span></div>
-<small>Saved in this browser only. Accounts, public profiles and the leaderboard are on the way.</small>
+<small class="me-note" data-account-note><button type="button" class="linkish" data-login>Log in with your email</button> to keep your XP, badges and streak on every device.</small>
 </aside>
 </div>
 <h2>Incidents</h2>
@@ -60,19 +61,23 @@ BODY = """<a class="skip" href="#main">Skip to the content</a>
 <div class="gclock"><span>On the incident for</span><b id="clock">00:00</b></div><div class="gclock"><span>Commands</span><b id="count">0</b></div>
 <button class="ghelp" type="button" data-help aria-label="How to play">?</button></div>
 <div class="ggrid">
-<section class="term" aria-label="Terminal">
-<div class="term-top"><b></b><b></b><b></b><span id="bot"></span></div>
-<div class="out" id="out" role="log" aria-live="polite" tabindex="0"></div>
+<div class="gmain">
+<div class="walk gwalk"><div class="w-stage"><div class="w-pic" id="gpic"></div><p class="r-tip">Click a station to see what it does. Drag to turn.</p></div></div>
 <div class="coach" id="coach" hidden><span class="n" id="coach-n"></span><div id="coach-text"></div></div>
+<section class="term" aria-label="What you found">
+<div class="term-top"><strong>What you found</strong><span id="bot"></span></div>
+<div class="out" id="out" role="log" aria-live="polite" tabindex="0"></div>
+<details class="typing"><summary>Type commands instead</summary>
 <div class="chips" id="chips" aria-label="Suggested commands"></div>
 <form class="in" id="form" autocomplete="off"><label for="cmd">$</label>
-<input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type a command, or tap one above" aria-label="Command"><button type="submit">Run</button></form>
+<input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type a command, or tap one above" aria-label="Command"><button type="submit">Run</button></form></details>
 </section>
+</div>
 <aside class="gside">
 <div class="card ticket" id="ticket"><div class="id" id="tid"></div><h3 id="ttitle"></h3><p id="tstory"></p></div>
-<div class="card"><h3>Service levels</h3><div class="slo" id="slo"></div><div class="staged" id="staged" hidden></div></div>
-<div class="card optional"><h3>The pipeline</h3><div class="pipe" id="pipe"></div></div>
-<div class="card optional"><p class="goal"><b>Your job:</b> find out why it is failing, change the settings, and deploy a fix that turns every service level green.</p></div>
+<div class="card"><h3>Must be green before you are done</h3><div class="slo" id="slo"></div></div>
+<div class="card desk" id="desk"></div>
+<div class="staged" id="staged" hidden></div>
 </aside>
 </div>
 </section>
@@ -81,18 +86,18 @@ BODY = """<a class="skip" href="#main">Skip to the content</a>
 <div class="pwin" id="win" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="win-h"></div></div>
 <div class="pwin" id="help" hidden><div class="sheet help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-h">
 <h2 id="help-h">How to play</h2>
-<p>Something in production is failing. You fix it from the terminal, the way an on-call engineer would.</p>
+<p>An AI system is failing, and you repair it. You need no code. Every button also has a command that you can type.</p>
 <ol>
-<li><code>logs</code> lists the requests that are failing, with an id for each kind of failure.</li>
-<li><code>trace 4812</code> follows one request through the pipeline and shows the stage where it went wrong.</li>
-<li><code>set chunk_size 400</code> stages a change. Nothing is live yet. <code>config</code> lists every setting and its allowed values.</li>
-<li><code>replay</code> tests your staged settings on the saved requests and shows which failures are fixed.</li>
-<li><code>deploy</code> ships it. The release check blocks the deploy while any target is red.</li>
+<li><b>Look.</b> See which requests fail. (<code>logs</code>)</li>
+<li><b>Follow one.</b> Watch it travel through the system and see where it goes wrong. (<code>trace 4812</code>)</li>
+<li><b>Change a setting.</b> Nothing is live yet. (<code>set chunk_size 400</code>)</li>
+<li><b>Test it.</b> Your change is tried on the saved requests. (<code>replay</code>)</li>
+<li><b>Put it live.</b> This works only when every value is green. (<code>deploy</code>)</li>
 </ol>
 <h3>Scoring</h3>
-<p>Every command counts except <code>help</code>. Stay under par for 3 stars. A cheaper fix earns the Frugal badge, and resolving without <code>hint</code> earns Root cause.</p>
+<p>Every move counts except help and a look at a station. Stay under par for 3 stars. A cheaper fix earns the Frugal badge, and resolving without <code>hint</code> earns Root cause.</p>
 <h3>Tips</h3>
-<p>Most incidents have more than one cause, so trace one request of each kind before you change anything. Turning every setting up rarely works: accuracy, speed and cost pull against each other. On a phone, tap the suggested commands above the input.</p>
+<p>Most incidents have more than one cause, so trace one request of each kind before you change anything. Turning every setting up rarely works: accuracy, speed and cost pull against each other. </p>
 <div class="row"><button class="pbtn" type="button" id="help-close">Got it</button><a class="pbtn quiet" href="#/drill">Start the drill</a></div>
 </div></div>
 """
@@ -107,7 +112,7 @@ def write(out: pathlib.Path, version: str, repo: str, favicon: str, theme_boot: 
     """Writes play/index.html and assets/play/. Returns the sitemap path of the page."""
     dest = out / "assets" / "play"
     dest.mkdir(parents=True, exist_ok=True)
-    for f in ("incidents.js", "engine.js", "play.css"):
+    for f in ("incidents.js", "engine.js", "stage.js", "play.css", "share.png"):
         shutil.copyfile(SRC / f, dest / f)
     site = env("SITE_URL")  # no AdSense here: ads next to a game's controls invite accidental clicks (AdSense policy)
     parent_url, parent_name = env("PARENT_SITE_URL"), env("PARENT_SITE_NAME") or "Main site"
@@ -121,12 +126,14 @@ def write(out: pathlib.Path, version: str, repo: str, favicon: str, theme_boot: 
         '<meta name="color-scheme" content="light dark">\n<meta name="robots" content="index,follow,max-image-preview:large">\n'
         + (f'<link rel="canonical" href="{url}">\n<meta property="og:url" content="{url}">\n' if url else "")
         + f'<meta property="og:type" content="website">\n<meta property="og:title" content="{html.escape(TITLE)}">\n<meta property="og:description" content="{html.escape(DESC)}">\n'
-        f'<meta name="twitter:card" content="summary">\n<link rel="icon" href="{favicon}">\n{theme_boot}\n'
+        + (f'<meta property="og:image" content="{site}/assets/play/share.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+           f'<meta property="og:image:alt" content="AI On-Call: a support bot gives wrong answers and you repair it">\n<meta name="twitter:image" content="{site}/assets/play/share.png">\n' if site else "")
+        + f'<meta name="twitter:card" content="{"summary_large_image" if site else "summary"}">\n<link rel="icon" href="{favicon}">\n{theme_boot}\n'
         f'<link rel="preload" href="../assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>\n'
-        + "".join(f'<link rel="stylesheet" href="../assets/{c}?v={version}">\n' for c in ("theme.css", "design.css", "play/play.css"))
+        + "".join(f'<link rel="stylesheet" href="../assets/{c}?v={version}">\n' for c in ("theme.css", "design.css", "walk/walk.css", "play/play.css"))
         + (('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>\n") if url else "")
         + "</head>\n<body>\n")
-    scripts = "".join(f'<script src="../assets/{s}?v={version}" defer></script>\n' for s in ("shared.js", "play/incidents.js", "play/engine.js"))
+    scripts = f'<script src="../assets/walk/iso.js?v={version}" data-scene3d="../assets/walk/scene3d.js?v={version}" defer></script>\n' + "".join(f'<script src="../assets/{s}?v={version}" defer></script>\n' for s in ("shared.js", "play/stage.js", "play/incidents.js", "play/engine.js", "account.js"))
     page = head + BODY.replace("__REPO__", html.escape(repo)).replace("__PARENT__", parent) + scripts + "</body></html>\n"
     (out / "play").mkdir(parents=True, exist_ok=True)
     (out / "play" / "index.html").write_text(page, encoding="utf-8")

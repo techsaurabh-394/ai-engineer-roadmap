@@ -118,22 +118,23 @@
   };
   function run(line) {
     line = String(line || '').trim(); if (!line || !S) return; if (!S.t0) S.t0 = Date.now();
-    var parts = line.split(/\s+/), name = parts[0].toLowerCase(); print('<span class="cmd">' + esc(line) + '</span>'); S.history.unshift(line); S.hi = -1;
+    var parts = line.split(/\s+/), name = parts[0].toLowerCase(); print('<span class="cmd">' + esc(line) + '</span>'); S.last = name; S.arg = parts[1]; S.history.unshift(line); S.hi = -1;
     if (!CMD[name]) print('<span class="warn">Unknown command.</span> Type <span class="key">help</span>.');
     else { if (name !== 'clear' && name !== 'help' && !S.done) S.n += 1; CMD[name](parts.slice(1)); }
     var step = S.inc.tutorial && !S.done ? S.inc.tutorial[S.tstep] : null;
     if (step) { if (line.toLowerCase().replace(/\s+/g, ' ') === step.expect) S.tstep += 1; else if (CMD[name] && name !== 'help') print('<span class="dim">That works. For the drill, the coach is waiting for:</span> <span class="key">' + step.expect + '</span>'); }
-    dashboard(); chips(); coach();
+    dashboard(); chips(); coach(); desk(); scene();
   }
+  // the repair desk: every move as a button, in the order an engineer works
+  function desk() { if (root.AIER_STAGE) root.AIER_STAGE.desk($('#desk'), S, run, P); }
+  function scene() { if (root.AIER_STAGE) root.AIER_STAGE.scene($('#gpic'), S, P, { run: run, print: print }); }
   function start(inc) {
     S = { inc: inc, prod: copy(inc.prod), staged: copy(inc.prod), n: 0, t0: null, t1: null, hints: 0, blocked: 0, changed: false, tracedFirst: false, done: false, replayed: null, seen: {}, history: [], hi: -1, tstep: 0 };
     out.innerHTML = ''; $('#win').hidden = true; $('#lamp').className = ''; $('#ticket').className = 'card ticket sev' + inc.sev; $('#tid').textContent = inc.code + (inc.sev === 4 ? ' · practice' : ' · severity ' + inc.sev) + ' · open';
     $('#ttitle').textContent = inc.title; $('#gh1').textContent = inc.code + ': ' + inc.title; $('#tstory').textContent = inc.story; $('#bot').textContent = inc.bot + ' · production'; $('#clock').textContent = '00:00';
-    $('#pipe').innerHTML = inc.stages.map(function (s) { return '<span data-s="' + esc(s) + '">' + esc(s) + '</span>'; }).join('<i aria-hidden="true">›</i>');
     var m = inc.evaluate(inc.prod), first = inc.metrics[0];
-    print('<span class="bad">PAGE</span>  ' + esc(inc.code) + '  ' + esc(inc.bot) + ': ' + first.label.toLowerCase() + ' is ' + fmt(first.fmt, m[first.k]) + ' (target ' + fmt(first.fmt, first.target) + ')\n<span class="dim">You are on call. Type</span> <span class="key">logs</span> <span class="dim">to see what is failing, or</span> <span class="key">help</span> <span class="dim">for every command.</span>');
-    dashboard(); chips(); coach(); doc.title = inc.code + ': ' + inc.title + ' | AI On-Call';
-    if (root.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+    print('<span class="bad">PAGE</span>  ' + esc(inc.code) + '  ' + esc(inc.bot) + ': ' + first.label.toLowerCase() + ' is ' + fmt(first.fmt, m[first.k]) + ' (target ' + fmt(first.fmt, first.target) + ')\n<span class="dim">You are on call. Start with “Show what fails”.</span>');
+    dashboard(); chips(); coach(); desk(); scene(); doc.title = inc.code + ': ' + inc.title + ' | AI On-Call';
   }
 
   // ---------------------------------------------------------------- resolved: stars, XP, badges, sharing
@@ -148,7 +149,7 @@
     earn('perfect', P.incidents.every(function (x) { return d.runs[x.id] && d.runs[x.id].stars === 3; }));
     save(d); var after = rank(d.xp).name, url = root.location.origin + root.location.pathname, idx = P.incidents.indexOf(inc), next = P.incidents[idx + 1];
     var share = 'AI On-Call · ' + inc.code + ' resolved\n' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '  ' + n + ' commands · ' + time + ' · ' + fmt('usd', m.cost) + (inc.id === 'agent' ? ' per task' : ' per 1k') + '\n' + url;
-    $('#lamp').className = 'ok'; $('#ticket').classList.add('ok'); $('#tid').textContent = inc.code + ' · resolved'; hot(null);
+    scene(); $('#lamp').className = 'ok'; $('#ticket').classList.add('ok'); $('#tid').textContent = inc.code + ' · resolved'; hot(null);
     $('#sheet').innerHTML = '<div class="stars" role="img" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(function (i) { return i < stars ? '<b>★</b>' : '★'; }).join('') + '</div><h2 id="win-h">' + (inc.id === 'drill' ? 'Drill complete' : 'Incident resolved') + '</h2>' +
       '<p>' + inc.metrics.map(function (x) { return x.label.toLowerCase() + ' ' + fmt(x.fmt, m[x.k]); }).join(', ') + '. All targets green.</p>' +
       '<div class="nums"><div><b>' + n + '</b><span>commands</span></div><div><b>' + time + '</b><span>time</span></div><div><b>+' + gained + '</b><span>XP' + (after !== before ? ', now ' + esc(after) : '') + '</span></div></div>' +
@@ -160,7 +161,7 @@
       '<div class="row">' + (next && unlocked(next, d) ? '<a class="pbtn" id="go" href="#/' + next.id + '">Next: ' + esc(next.code) + '</a>' : '<a class="pbtn" id="go" href="#/">All incidents</a>') + '<button class="pbtn quiet" id="retry" type="button">' + (stars === 3 ? 'Play again' : 'Try for 3 stars') + '</button></div>';
     root.setTimeout(function () { $('#win').hidden = false; $('#win').scrollTop = 0; $('#go').focus({ preventScroll: true });
       $('#copy').onclick = function () { var b = this; (root.navigator.clipboard ? root.navigator.clipboard.writeText(share) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Select the text above'; }); };
-      $('#retry').onclick = function () { start(inc); }; }, reduced ? 0 : 800);
+      $('#retry').onclick = function () { start(inc); }; }, reduced ? 0 : 2400);
   }
 
   // ---------------------------------------------------------------- routing, help, input
@@ -168,11 +169,11 @@
     var id = root.location.hash.replace(/^#\/?/, ''), inc = P.byId(id), d = load();
     if (inc && !unlocked(inc, d)) inc = null;
     $('#hub').hidden = !!inc; $('#game').hidden = !inc; $('#win').hidden = true;
-    if (inc) start(inc); else { S = null; hub(); doc.title = HUB_TITLE; }
+    if (inc) start(inc); else { S = null; if (root.AIER_STAGE) root.AIER_STAGE.close(); hub(); doc.title = HUB_TITLE; }
     root.scrollTo(0, 0);
   }
   var HUB_TITLE = doc.title;
-  function help(open) { var h = $('#help'); h.hidden = !open; if (open) $('#help-close').focus(); else if (S && root.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true }); }
+  function help(open) { var h = $('#help'); h.hidden = !open; if (open) $('#help-close').focus(); }
   function init() {
     out = $('#out'); input = $('#cmd'); if (root.AIER && root.AIER.ui && root.AIER.ui.initTheme) root.AIER.ui.initTheme();
     $('#form').addEventListener('submit', function (e) { e.preventDefault(); var v = input.value; input.value = ''; run(v); });

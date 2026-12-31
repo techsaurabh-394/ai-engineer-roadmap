@@ -1,8 +1,8 @@
 /* AI On-Call: styles for /play/. Loaded after theme.css and design.css, and uses their tokens, so it follows the site's
    light and dark themes. The terminal has its own surface colours; everything else is the site's. */
-:root { --term: #fbfcff; --term-ink: #1a2040; --term-dim: #5f6887; --term-line: #e2e7f2; --p-violet: #5544dc; --p-sky: #0b78b8; --p-gold: #a86a00; --p-gold-fill: #f2b01e; --p-edge: color-mix(in srgb, var(--accent) 72%, #000); --p-lock: #cfd5e4; }
-@media (prefers-color-scheme: dark) { :root:where([data-theme="auto"]) { --term: #0b0f20; --term-ink: #dfe5f7; --term-dim: #8f99ba; --term-line: #1c2340; --p-violet: #a99bff; --p-sky: #5cc8ff; --p-gold: #ffc857; --p-gold-fill: #ffc233; --p-lock: #2a3252; } }
-:root[data-theme="dark"] { --term: #0b0f20; --term-ink: #dfe5f7; --term-dim: #8f99ba; --term-line: #1c2340; --p-violet: #a99bff; --p-sky: #5cc8ff; --p-gold: #ffc857; --p-gold-fill: #ffc233; --p-lock: #2a3252; }
+:root { --term: #fbfcff; --term-ink: #1a2040; --term-dim: #5f6887; --term-line: #e2e7f2; --p-violet: #5544dc; --p-on-violet: #ffffff; --p-sky: #0b78b8; --p-gold: #a86a00; --p-gold-fill: #f2b01e; --p-edge: color-mix(in srgb, var(--accent) 72%, #000); --p-lock: #cfd5e4; }
+@media (prefers-color-scheme: dark) { :root:where([data-theme="auto"]) { --term: #0b0f20; --term-ink: #dfe5f7; --term-dim: #8f99ba; --term-line: #1c2340; --p-violet: #a99bff; --p-on-violet: #14102e; --p-sky: #5cc8ff; --p-gold: #ffc857; --p-gold-fill: #ffc233; --p-lock: #2a3252; } }
+:root[data-theme="dark"] { --term: #0b0f20; --term-ink: #dfe5f7; --term-dim: #8f99ba; --term-line: #1c2340; --p-violet: #a99bff; --p-on-violet: #14102e; --p-sky: #5cc8ff; --p-gold: #ffc857; --p-gold-fill: #ffc233; --p-lock: #2a3252; }
 
 main.play { max-width: 1280px; margin: 0 auto; padding: clamp(16px, 3vw, 32px) clamp(12px, 2.4vw, 24px) 56px; }
 .play [hidden] { display: none !important; }
@@ -34,7 +34,7 @@ main.play { max-width: 1280px; margin: 0 auto; padding: clamp(16px, 3vw, 32px) c
 .inc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-bottom: 36px; }
 .inc-card { display: flex; flex-direction: column; padding: 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--card-shadow); }
 .inc-card.start { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--card-shadow); }
-.inc-card.locked { opacity: .62; }
+.inc-card.locked { filter: grayscale(.9); background: var(--surface-2); }   /* stays readable: no opacity on text */
 .inc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .inc-code { font: 700 .8rem/1 var(--mono); color: var(--muted); }
 .sev { padding: 4px 9px; border-radius: 999px; font: 700 .74rem/1 var(--font-display); background: var(--surface-2); color: var(--text-2); }
 .sev1 { background: var(--accent); color: var(--accent-ink); } .sev2 { background: var(--accent-soft); color: var(--accent); } .sev4 { background: var(--good-soft); color: var(--good); }
@@ -65,11 +65,11 @@ main.play { max-width: 1280px; margin: 0 auto; padding: clamp(16px, 3vw, 32px) c
 .out .dim { color: var(--term-dim); } .out .bad { color: var(--accent); font-weight: 600; } .out .ok { color: var(--good); font-weight: 600; } .out .warn { color: var(--p-gold); font-weight: 600; } .out .key { color: var(--p-sky); } .out .h { font-weight: 700; }
 .out .blk { margin: 0 0 12px; } .out .quote { display: block; padding: 6px 10px; margin: 4px 0; border-left: 3px solid var(--term-line); color: var(--term-dim); }
 .coach { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-top: 1px solid var(--term-line); background: color-mix(in srgb, var(--p-violet) 10%, var(--term)); font: 400 14px/1.5 var(--font); color: var(--term-ink); }
-.coach .n { flex: none; padding: 4px 9px; border-radius: 999px; background: var(--p-violet); color: #fff; font: 700 .72rem/1 var(--font-display); white-space: nowrap; margin-top: 2px; }
+.coach .n { flex: none; padding: 4px 9px; border-radius: 999px; background: var(--p-violet); color: var(--p-on-violet); font: 700 .72rem/1 var(--font-display); white-space: nowrap; margin-top: 2px; }
 .coach code { font-family: var(--mono); font-size: .9em; padding: 1px 6px; border-radius: 6px; background: var(--term); border: 1px solid var(--term-line); }
 .chips { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid var(--term-line); scrollbar-width: none; }
 .chips button { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--term-line); background: none; font: 600 12.5px/1 var(--mono); color: var(--term-ink); white-space: nowrap; cursor: pointer; }
-.chips button:hover { border-color: var(--p-violet); color: var(--p-violet); } .chips button.next { border-color: var(--p-violet); background: var(--p-violet); color: #fff; animation: nudge 1.6s ease-in-out infinite; }
+.chips button:hover { border-color: var(--p-violet); color: var(--p-violet); } .chips button.next { border-color: var(--p-violet); background: var(--p-violet); color: var(--p-on-violet); animation: nudge 1.6s ease-in-out infinite; }
 @keyframes nudge { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--p-violet) 25%, transparent); } }
 .in { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--term-line); font: 600 13.5px/1 var(--mono); } .in label { color: var(--p-violet); }
 .in input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--term-ink); font: 600 16px/1.2 var(--mono); padding: 4px 0; }
@@ -107,3 +107,20 @@ main.play { max-width: 1280px; margin: 0 auto; padding: clamp(16px, 3vw, 32px) c
 @media (max-width: 520px) { .sheet .row { grid-template-columns: minmax(0, 1fr); } .gclock span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .gbar h2 i, .chips button.next, .sheet .stars b, .won-b .badge-art { animation: none !important; } .pbtn:active { transform: none; } }
 .won-h { font-size: .95rem; margin: 0 0 8px; }
+
+/* ---------------------------------------------------------------- the 3D view and the repair desk */
+main.play { max-width: 1480px; } .ggrid { grid-template-columns: minmax(0, 1fr) 400px; }
+.gmain { display: grid; gap: 14px; min-width: 0; } .gwalk { display: block; margin: 0; } .gwalk .w-stage { height: clamp(300px, 48vh, 470px); position: relative; top: 0; border-radius: 20px; } .gwalk .r-tip { position: absolute; left: 16px; bottom: 12px; margin: 0; font-size: 13.5px; color: var(--muted); }
+.gmain .coach { border: 0; border-radius: 16px; font-size: 16.5px; padding: 15px 18px; background: #1a2145; color: #fff; } .gmain .coach code { background: rgba(255, 255, 255, .16); border: 0; color: #fff; } .gmain .coach .n { background: #ffd479; color: #1a2145; font-size: 13px; }
+:root[data-theme="dark"] .gmain .coach { background: #2a3460; }
+.gmain .term { height: auto; min-height: 0; border-radius: 18px; box-shadow: none; } .gmain .out { flex: none; height: clamp(190px, 30vh, 300px); } .term-top { font-family: var(--font); } .term-top strong { font-size: 15px; color: var(--text); margin-right: auto; } .term-top span { font-size: 13px; }
+.typing summary { cursor: pointer; padding: 10px 16px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--term-line); }
+.gside h3 { font-size: 1.05rem; } .ticket { border-left: 0; } .ticket .id { font-family: var(--font); font-size: .86rem; }
+.desk h3 { display: flex; align-items: center; gap: 9px; margin: 18px 0 9px; } .desk h3:first-child { margin-top: 0; } .desk h3 i { font-style: normal; width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 14px; } .desk h3.wait { color: var(--muted); } .desk h3.wait i { background: var(--surface-3); color: var(--muted); } .desk .later { margin: 0; color: var(--muted); font-size: 14.5px; }
+.dk { display: grid; gap: 8px; } .desk button { font: inherit; cursor: pointer; } .dk button { min-height: 46px; border-radius: 13px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--text); font-weight: 700; font-size: 15.5px; padding: 0 14px; text-align: left; } .dk button:hover:not(:disabled) { border-color: var(--accent); } .dk button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); text-align: center; } .dk button.seen::after { content: "✓"; float: right; color: var(--good); }
+.desk button:disabled { cursor: default; } .desk button.next { outline: 3px solid var(--p-gold-fill); outline-offset: 2px; animation: nudge2 1.4s infinite; } @keyframes nudge2 { 50% { outline-offset: 6px; } }
+.sets { display: grid; gap: 12px; } .set { border: 0; margin: 0; padding: 0; min-width: 0; } .set legend { font-weight: 700; font-size: 15px; padding: 0; } .set p { margin: 1px 0 6px; font-size: 13.5px; color: var(--muted); } .seg { display: flex; flex-wrap: wrap; gap: 5px; } .seg button { flex: 1 0 auto; min-height: 38px; min-width: 44px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--text); font-weight: 650; font-size: 14.5px; padding: 0 9px; } .seg button:hover:not(:disabled) { border-color: var(--accent); } .seg .on { background: var(--text); border-color: var(--text); color: var(--surface); } .set.ch .on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); } .set.ch .was { border-style: dashed; }
+.hintb { margin-top: 14px; border: 0; background: none; color: var(--accent); font-size: 14.5px; font-weight: 650; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 960px) { .ggrid { display: flex; flex-direction: column; align-items: stretch; } .gmain, .gside { display: contents; } .gwalk { order: 1; } .gmain .coach { order: 2; } .ticket { order: 0; } .desk { order: 3; } .gmain .term { order: 4; } .gside .card:nth-child(2) { order: 5; } .staged { order: 6; } .gwalk .w-stage { height: 300px; } }
+@media (prefers-reduced-motion: reduce) { .desk button.next { animation: none; } }
+@media (max-width: 960px) { .gwalk { position: sticky; top: 62px; z-index: 5; } .gwalk .w-stage { height: min(31svh, 270px); box-shadow: 0 0 0 6px var(--bg); } .gwalk .r-tip { display: none; } }
