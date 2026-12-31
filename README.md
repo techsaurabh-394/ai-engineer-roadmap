@@ -20,13 +20,22 @@
 
 ![The 12 phases from zero to production, with topic counts](assets/learning-path.svg)
 
+## Every lesson is a 3D walk
+
+**Live at [mernstackdev.com/ai-roadmap](https://mernstackdev.com/ai-roadmap/).** Before the full article, every one of the 142 lessons now opens with a step-by-step 3D scene: an everyday picture of the problem, what the idea is, why it is needed, how it works, what goes wrong, a quick check, and what to say in an interview. The full written lesson is unchanged below it, and every link and address stays the same.
+
+- **An infographic for every lesson** — a shareable picture with the steps in full sentences, used as the social-share image and listed in the sitemap.
+- **Four guides as real pages, not just Markdown files**: [what AI engineering is](https://mernstackdev.com/ai-roadmap/what-is-ai-engineering/), [how to become an AI engineer](https://mernstackdev.com/ai-roadmap/how-to-become-an-ai-engineer/) (six study plans), [projects](https://mernstackdev.com/ai-roadmap/ai-engineer-projects/), and [interview questions](https://mernstackdev.com/ai-roadmap/ai-engineer-interview-questions/).
+- **Quiz cards on the lesson page itself** for every lesson that has checkpoint questions, using the same spaced-repetition scoring as the full [quiz](https://mernstackdev.com/ai-roadmap/quiz/).
+- **A free account and dashboard (optional).** Log in with just an email (a 6-digit code, no password) and your lesson, quiz and AI On-Call progress follows you to any device; skip it and progress still saves in your browser as before.
+
 ## Play: AI On-Call
 
 <p align="center">
   <a href="https://mernstackdev.com/ai-roadmap/play/"><img src="assets/play/ai-on-call.png" alt="AI On-Call: a terminal, a failing chatbot, and service levels in red" width="100%"/></a>
 </p>
 
-A free browser game built on these lessons. You are the on-call AI engineer and something in production just broke: a support bot is giving wrong answers, or an agent burned the budget overnight. You fix it from a terminal.
+A free browser game built on these lessons. You are the on-call AI engineer and something in production just broke: a support bot is giving wrong answers, or an agent burned the budget overnight. You fix it from a terminal — or, in the new 3D hub, with buttons alone, no typing required.
 
 | Command | What it does |
 |---|---|
