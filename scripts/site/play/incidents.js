@@ -29,11 +29,11 @@
         ['You used the whole loop.', 'logs shows what is failing, trace shows where, set stages a fix, replay tests it, deploy ships it. Every incident works this way.']]; },
       // The coach: one instruction at a time. `expect` is what the next command must start with.
       tutorial: [
-        { expect: 'logs', say: '<b>You have been paged.</b> First find out what is failing. Type <code>logs</code> and press Enter, or tap the button below.' },
-        { expect: 'trace 101', say: '<b>One request failed 8 times over.</b> A trace follows a single request through the pipeline so you can see where it went wrong. Run <code>trace 101</code>.' },
-        { expect: 'set temperature 0.2', say: '<b>Read the trace.</b> Retrieval found the right chunk, and generation changed the number. That points at the temperature. Stage a fix: <code>set temperature 0.2</code>.' },
-        { expect: 'replay', say: '<b>Staged is not live.</b> Nothing has changed for customers yet. Test your change on the saved questions: <code>replay</code>.' },
-        { expect: 'deploy', say: '<b>All green in staging.</b> Ship it: <code>deploy</code>. Fewer commands and lower cost rank higher on real incidents.' }
+        { expect: 'logs', say: '<b>You have been paged.</b> First find out what is failing. Press “Show what fails”.' },
+        { expect: 'trace 101', say: '<b>One request failed 8 times over.</b> A trace follows a single request from the customer to the answer, so you can see where it went wrong. Press “Follow request 101”.' },
+        { expect: 'set temperature 0.2', say: '<b>The model invented the number.</b> The search found the right text, 30 days, but the model wrote 45. Temperature decides how freely a model picks its words. Facts need little freedom, so set it to 0.2.' },
+        { expect: 'replay', say: '<b>Nothing is live yet.</b> Customers still get the old answers. First test your change on saved questions. Press “Test the change”.' },
+        { expect: 'deploy', say: '<b>Every value is green.</b> Now customers can have it. Press “Put it live”. In real incidents, fewer moves and lower cost give more stars.' }
       ]
     },
 

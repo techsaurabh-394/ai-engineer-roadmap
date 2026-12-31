@@ -31,12 +31,7 @@ ROOT = g.core.ROOT
 OUT = ROOT / "_site"
 SRC = pathlib.Path(__file__).resolve().parent / "site"
 REPO = site_data.REPO
-FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' "
-           "fill='%23cb4154'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' font-family='sans-serif' font-weight='700' "
-           "fill='%23fff'%3EAI%3C/text%3E%3C/svg%3E")
-# Runs before first paint so a saved Light/Dark choice does not flash the other theme.
-# Light unless the visitor chose otherwise: "aier-theme" here, or "msd-theme" on mernstackdev.com (same domain).
-# "auto" (follow the device) is still one of the toggle's choices.
+FAVICON = "__ICON__"   # finish_brand() puts in the address of assets/brand/, which depends on how deep a page lies
 THEME_BOOT = ("<script>document.documentElement.classList.add('js');var t='light';try{var s=JSON.parse(localStorage.getItem('aier-theme'));"
               "if(s==='light'||s==='dark'||s==='auto'){t=s}else if(localStorage.getItem('msd-theme')==='dark'){t='dark'}}catch(e){}"
               "document.documentElement.setAttribute('data-theme',t)</script>")
@@ -57,7 +52,9 @@ __THEME_BOOT__
 <link rel="stylesheet" href="assets/reading.css?v=__V__">
 <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/design.css?v=__V__">
-</head><body>
+<link rel="stylesheet" href="assets/walk/walk.css?v=__V__">
+<link rel="stylesheet" href="assets/home.css?v=__V__">
+</head><body class="walkpage home3">
 <a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
 <button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">__IC_MENU__</button>
@@ -67,6 +64,7 @@ __THEME_BOOT__
 <div class="searchbox">__IC_SEARCH__<input id="q" type="search" placeholder="Search __COUNT__ lessons" aria-label="Search lessons" autocomplete="off"><kbd aria-hidden="true">/</kbd></div>
 <button id="palette-btn" class="icon-btn" type="button" aria-label="Quick search (Ctrl or Cmd plus K)" title="Quick search (Ctrl/Cmd+K)">__IC_SEARCH__<kbd aria-hidden="true" class="only-wide">Ctrl K</kbd></button>
 <a class="icon-btn only-narrow" href="quiz/">Quiz</a>
+<a class="icon-btn acct-btn" href="dashboard/" data-acct><span class="acct-ava" aria-hidden="true"></span><span class="acct-label">Log in</span></a>
 <button id="theme" class="icon-btn" type="button" aria-label="Change theme"></button>
 <a class="icon-btn" href="__REPO__" rel="noopener"><span class="name-long">GitHub</span><span class="sr-only">repository</span></a>
 </header>
@@ -75,10 +73,11 @@ __THEME_BOOT__
 <div class="mobile-search"><input id="q2" type="search" placeholder="Search __COUNT__ lessons" aria-label="Search lessons" autocomplete="off"></div>
 <div id="nav"></div>
 </aside>
-<main id="main" tabindex="-1"><div class="wrap"><noscript><p>This page needs JavaScript to show the interactive lessons. Every lesson is also available as a <a href="learn/">plain article</a> and in the <a href="__REPO__">GitHub repo</a>.</p></noscript></div></main>
+<main id="main" tabindex="-1"><section class="home-top"><div><h1>See how AI works, one step at a time</h1><p class="lead">__COUNT__ free lessons. Each one is a 3D scene that you walk through, in plain words. You need no experience to start.</p></div></section><div class="wrap"><noscript><p>This page needs JavaScript to show the interactive lessons. Every lesson is also available as a <a href="learn/">plain article</a> and in the <a href="__REPO__">GitHub repo</a>.</p></noscript></div>__HOME_MORE__</main>
 </div>
 <div class="scrim" hidden></div>
 <div class="transport-dock" id="dock" hidden></div>
+<script defer src="assets/walk/iso.js?v=__V__" data-scene3d="assets/walk/scene3d.js?v=__V__"></script>
 __SCRIPTS__
 </body></html>
 """
@@ -169,6 +168,12 @@ def write_topic_fragments(out: pathlib.Path, items: list) -> int:
 
 def site_payload(anims, extra=None) -> dict:
     items = lessons(anims)
+    import build_pages
+    taken, slugs = set(), {}
+    for f in sorted(ROOT.glob("[01][0-9]-*/topics/*.md")):
+        slugs[f.relative_to(ROOT).as_posix()] = build_pages.topic_slug(f, taken)
+    for m in items:
+        m["slug"] = slugs[m["topics"][0]["path"]]   # the lesson's page: learn/<slug>/
     names = {m["name"] for m in items}
     for lab, meta in site_data.LAB_META.items():
         missing = [n for n in meta["lessons"] if n not in names]
@@ -199,7 +204,7 @@ def asset_files() -> list:
 def copy_assets(out: pathlib.Path) -> str:
     """Copy scripts/site/ into out/assets/ and return a short content hash for cache busting."""
     digest = hashlib.sha256()
-    for src in asset_files() + [SRC / "app.js", SRC / "quiz.js", SRC / "quiz.css", SRC / "reading.css", SRC / "design.css", SRC / "chrome.js"] + sorted((SRC / "fonts").glob("*.woff2")):
+    for src in asset_files() + [SRC / "app.js", SRC / "quiz.js", SRC / "quiz.css", SRC / "reading.css", SRC / "design.css", SRC / "chrome.js", SRC / "account.js", SRC / "walk" / "iso.js", SRC / "walk" / "walk.js", SRC / "walk" / "walk.css", SRC / "walk" / "scene3d.js", SRC / "home.css", SRC / "lessonquiz.js"] + sorted((SRC / "fonts").glob("*.woff2")):
         if not src.exists():
             continue
         dst = out / "assets" / src.relative_to(SRC)
@@ -210,7 +215,7 @@ def copy_assets(out: pathlib.Path) -> str:
 
 
 def script_tags(prefix: str, version: str, entry: str) -> str:
-    files = ["data.js"] + [p.relative_to(SRC).as_posix() for p in asset_files() if p.suffix == ".js"] + [entry]
+    files = ["data.js"] + [p.relative_to(SRC).as_posix() for p in asset_files() if p.suffix == ".js"] + [entry, "account.js"]
     return "\n".join(f'<script defer src="{prefix}assets/{f}?v={version}"></script>' for f in files)
 
 
@@ -225,6 +230,23 @@ def fill(page: str, version: str, count: int, prefix: str, entry: str) -> str:
     return (page.replace("__SCRIPTS__", script_tags(prefix, version, entry)).replace("__THEME_BOOT__", THEME_BOOT)
             .replace("__FAVICON__", FAVICON).replace("__IC_MENU__", IC_MENU).replace("__IC_SEARCH__", IC_SEARCH)
             .replace("__REPO__", REPO).replace("__COUNT__", str(count)).replace("__V__", version))
+
+
+def finish_brand(out: pathlib.Path) -> None:
+    """The logo and the icons on every page. Real files, because browsers, phones and search engines cannot fetch a data: address."""
+    src, dst = pathlib.Path(__file__).parent / "site" / "brand", out / "assets" / "brand"
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    (dst / "site.webmanifest").write_text(json.dumps({
+        "name": "AI Engineer Roadmap", "short_name": "AI Roadmap", "start_url": "../../", "scope": "../../", "display": "standalone", "background_color": "#f5f6fb", "theme_color": "#f5f6fb",
+        "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1), encoding="utf-8")
+    for f in out.rglob("index.html"):
+        b = "../" * len(f.parent.relative_to(out).parts) + "assets/brand/"
+        icons = (f'<link rel="icon" href="{b}favicon.ico" sizes="48x48">\n<link rel="icon" href="{b}logo.svg" type="image/svg+xml">\n<link rel="icon" href="{b}icon-96.png" type="image/png" sizes="96x96">\n'
+                 f'<link rel="apple-touch-icon" href="{b}apple-touch-icon.png">\n<link rel="manifest" href="{b}site.webmanifest">')
+        t = f.read_text(encoding="utf-8")
+        t = re.sub(r'<link rel="icon" href="__ICON__">', icons, t, count=1)
+        f.write_text(t.replace('<span class="logo" aria-hidden="true">AI</span>', f'<img class="logo" src="{b}logo.svg" alt="" width="34" height="34">'), encoding="utf-8")
 
 
 def main():
@@ -257,6 +279,7 @@ def main():
         f = OUT / rel
         if f.exists():
             f.write_text(build_pages.add_head_tags(f.read_text(encoding="utf-8"), path, data=dict(data, _crawl=crawl)), encoding="utf-8")
+    finish_brand(OUT)
     print(f"pages: {n} articles -> {OUT / 'learn'}")
 
 

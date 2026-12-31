@@ -22,4 +22,9 @@ Server-side steps only you can do (a static build cannot do them):
    (it exists today and lists only blog posts).
 3. **Search consoles.** Submit `https://mernstackdev.com/ai-roadmap/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
+4. **Accounts (optional).** Install and activate the "MSD Roadmap Accounts" WordPress plugin on mernstackdev.com. It adds email-code
+   login, saves progress to the visitor's account, powers `/ai-roadmap/dashboard/`, and lists signups under Users → Roadmap subscribers.
+   WordPress must be able to send email (on Hostinger: an SMTP plugin with a mailbox on your domain). Without the plugin, the login
+   controls hide themselves.
+
 If you ever move the site to a different folder, rebuild with the new `SITE_URL` and add a permanent redirect from the old folder to the new one.

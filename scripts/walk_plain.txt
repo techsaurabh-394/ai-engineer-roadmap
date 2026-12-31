@@ -1,0 +1,791 @@
+# 02-loss-and-gradient-descent
+A weight is just a number inside the model, like a knob on a radio. At the start the knobs are set badly, so the first guess is usually wrong.
+We need to know how wrong. The loss is a penalty score: 0 is perfect, and a bigger number means a worse guess.
+Imagine standing on a hill in fog. You cannot see the bottom, but your feet feel which way is down. The gradient is that feeling, one slope for each knob.
+Take one small step downhill. The learning rate (lr) is the size of the step. Tiny steps are slow, and huge steps jump right over the valley.
+Do it again thousands of times. Each round the guess gets a little better. This simple loop is how almost every AI model learns.
+# 03-neurons-and-forward-propagation
+The inputs are plain numbers. They could be pixel colours, prices or yes/no answers written as 1 and 0.
+A neuron does simple maths: multiply each input by its weight, add everything up, then add one extra number called the bias. The weight says how much that input matters.
+Without this squash, many layers would act like one plain layer. The sigmoid bends any number into the range 0 to 1, which lets the network learn curves, not only straight lines.
+The next neuron does not see the original inputs. It only sees what the neurons before it concluded, like a manager reading two short reports.
+So a prediction is only multiply, add and squash, layer after layer. The network has not learned anything yet. Training will change the weights.
+# 04-backpropagation
+Go through the network once and keep every number on the way. You will need them again when you walk back.
+A delta is a share of the blame. The output neuron gets the first share, because the wrong answer came out of it.
+Now pass the blame backwards. A hidden neuron with a strong connection to the mistake gets more of it. That is why it is called back-propagation.
+One walk back gives the slope for every weight at once. Testing each weight on its own would need a separate run for every single one.
+Each weight moves a little in the direction that lowers the loss. The network is now slightly less wrong, and the next round starts.
+# 05-overfitting-and-regularization
+This is a student who learned one rule and uses it for everything. The rule is too simple for the real pattern, so it is wrong almost everywhere.
+Here the model has just enough freedom to follow the real shape. Validation error is the score on points it never saw, and that is the score that counts.
+This is a student who memorised the answers to old exams. Perfect on those, lost on a new question. Even the random noise was learned by heart.
+Regularization is a small fine for large weights. It stops wild curves, so the same model becomes calm and works on new data again.
+# 05-recursive-chunking
+A model works better with small pieces of text than with a whole book. The question is where to cut.
+A paragraph usually holds one idea, so cutting between paragraphs is the safest cut. Try that before anything else.
+Only the piece that is too long gets cut again. The pieces that already fit are left alone.
+The cutter has a list of places to cut, from best to worst. It moves to the next one only when it has to, like folding a letter at its creases first.
+The chunks are small enough to search, and most of them still read like normal text. That is why this is a common default.
+# 06-semantic-chunking
+A sentence is the smallest piece that still says something complete, so we start there.
+Each sentence is turned into a list of numbers that stands for its meaning. Now meaning can be compared with simple maths.
+Walk through the text and ask at each step: is the next sentence still about the same thing? A high score means yes.
+Picture someone talking about cooking and then, suddenly, about taxes. The score falls at exactly that point.
+You get chunks of different lengths, each with one clear subject. The cost is that every sentence has to be embedded first.
+# 07-parent-child-chunking
+Big pieces keep the full story: the rule, its exceptions and the example. Those are the parents.
+Small pieces are about one thing only. A question about refunds matches a small refund paragraph far better than a five-page section.
+Only the small ones go into the search index. Think of the index at the back of a book: short entries, easy to find.
+Every child carries a note that says which parent it came from. Finding the parent is a simple lookup, not a second search.
+You search with the precise piece and read the complete one. The model does not miss an exception that sat two lines further down.
+# 08-sliding-window-chunking
+Imagine reading a long wall of text through a cardboard frame. The window is the size of the frame, and the step is how far you slide it.
+The frame shows the first piece. Because the step is smaller than the frame, the next view will repeat a little of this one.
+The repeated part is the overlap. If an important sentence sits on the border, it is complete in at least one of the two pieces.
+Keep sliding until the end of the text. Every piece has the same size, which makes this method simple and predictable.
+Overlap is insurance. You pay with extra storage, and you avoid sentences cut in half.
+# 09-metadata
+A chunk alone is like a page torn out of a book. You can read it, but you do not know the book, the date or the author.
+Metadata means facts about the text. They are stored beside the chunk, like the label on a file folder.
+A search for meaning cannot tell an old rule from a new one, because both read alike. A date can. Filters use these facts to remove what does not fit.
+People trust an answer more when they can open the source. The model can only show it if the source was saved.
+When an answer is wrong, the first question is: which file did that come from? Metadata answers it in seconds.
+# 10-vector-databases
+One record holds three things: the text, its facts, and soon its list of numbers.
+The numbers place the text on a map of meaning. Two chunks about the same subject land close together.
+An index is a shortcut. Without it, the database would compare your question with every record, one by one, like searching a library without a catalogue.
+The question must be placed on the same map. A different embedding model draws a different map, and the distances would mean nothing.
+k is how many you ask for, often 3 to 10. The nearest points on the map are the chunks closest in meaning.
+# 12-euclidean-distance
+Put two points on squared paper. We want the length of the straight line between them.
+How far sideways, and how far up? Those are the two short sides of a triangle.
+Squaring makes every number positive, so going left counts the same as going right.
+This is the school rule of Pythagoras: the two short sides squared and added give the long side squared.
+The line is 5 long. With real embeddings there are hundreds of numbers in place of 2, but the steps are the same.
+# 13-dot-product
+Two lists of numbers with the same length. Think of them as two people's ratings for the same three films.
+Go position by position. If both numbers are large, the product is large. If one is 0, that position adds nothing.
+One number now sums up the whole comparison. A computer can do billions of these per second, which is why AI uses them everywhere.
+A long vector gets a high score even when the direction is only so-so. Keep this in mind when you compare texts.
+Divide the lengths away and only the angle is left. If all vectors already have length 1, dot product and cosine give the same answer.
+# 14-hnsw
+Think of a long trip: first the motorway, then main roads, then the small street. The top layer is the motorway.
+At each point, look at the neighbours and move to the one nearest your goal. It is like asking people on the way: which of you lives closer to it?
+Nobody nearby is closer? Then go down one layer, where there are more points and shorter roads.
+On the last layer every vector is present. Here the search looks at a small group of close candidates, not only one.
+It checked a few hundred points in place of millions. It can miss the true best one now and then, and that is what approximate means.
+# 15-ivf-index
+Before anyone asks, sort all vectors into groups of neighbours. Picture a city divided into districts, each with a town hall in the middle.
+The question becomes a point on the same map.
+First compare the question with the town halls only. That is a short list. nprobe says how many districts you will visit.
+Now check the houses in those districts, and nowhere else. This is where the time is saved.
+If the best match lives just across a district border, you miss it. Visiting more districts finds more, and takes longer.
+# hybrid-search-flow
+The same question goes to two helpers who search in different ways.
+The first helper looks for the exact words. If you type error E4012, it finds pages with E4012.
+The second helper looks for meaning. If you type cancel my plan, it also finds a page called ending a subscription.
+You cannot add their scores, because they use different scales. So we use only the places: first, second, third. A page that both like wins.
+Exact words and meaning cover for each other. That is why hybrid search is a strong default for real products.
+# 17-bm25
+Your question is treated as a small bag of words. Order does not matter here.
+A page that says refund five times is probably more about refunds than a page that says it once. But fifty times is not ten times better, so the points level off.
+Almost every page contains the. Finding it tells you nothing. A rare word such as kubelet points straight at the right pages.
+A long book contains almost every word somewhere. Without this correction, the longest document would win too often.
+The result is one score per page. No AI model is needed, it is fast, and after decades it is still hard to beat for exact words.
+# 18-sparse-retrieval
+Imagine a wall with one tiny drawer for every word in the dictionary.
+A short text opens only the drawers of the words it contains. All the others stay closed. Sparse means mostly empty.
+An inverted index is the list at the back of a book: for each word, the pages that contain it. So the search jumps straight to them.
+A drawer also holds a weight. Words that are rare elsewhere and common here say most about the text.
+For this method, car and automobile are two unrelated drawers. It matches spelling, not meaning.
+# 19-dense-retrieval
+The question becomes a short list of numbers that stands for its meaning. Dense means every number is used.
+All documents were turned into numbers earlier, once. So at question time only the question needs work.
+This is measuring distance on a map of meaning. The nearest texts are the most related ones.
+How do I get my money back can find a page called refund policy, although they share no important word.
+A code such as INV-2291 has no meaning to place on a map. For names and codes, exact word search is better.
+# 20-metadata-filtering
+People mix two things in one sentence: what it is about, and hard rules such as the year.
+A year or a team is a fact you can check exactly. Do not leave it to a meaning search, which only knows about, not equal.
+Everything that breaks a rule is removed first. An old policy cannot appear in the answer, because it is no longer there.
+Now the meaning search has fewer texts to look at. That is often faster too.
+If a user may not see a file, filter it out here. What the model never receives, it cannot reveal.
+# 02-cross-encoder
+The two texts are glued together, like putting a question and an essay side by side on one desk.
+Because the model reads both at once, it can notice details. For example, that not in the question changes everything.
+The output is one number. It is a judgement of this one pair, not a point on a map.
+Nothing can be prepared in advance. Every new question needs a fresh reading of every candidate.
+Reading a million documents this way would take far too long. So a quick search picks about 50, and this careful reader sorts them.
+# 03-bi-encoder
+Each document is turned into numbers once and stored. It is like writing a summary card for every book before the library opens.
+When someone asks, only the question needs a card. That takes a few milliseconds.
+Comparing two cards is simple maths. The books stay on the shelf.
+Because the cards are ready, millions of documents can be searched while the user waits.
+A card cannot hold every detail, and the question was not known when it was written. So the order of the results is good, not perfect.
+# 04-context-compression
+Search returns whole chunks. Often only one or two sentences in each really answer the question.
+A small, cheap model reads each chunk with the question in hand and marks the useful parts, like a yellow marker.
+Greetings, menus and side stories go away. Be careful: cut too much and you may lose the one exception that matters.
+You pay for each token the model reads. Fewer tokens means a smaller bill and a quicker reply.
+A model with ten good lines often answers better than one with ten pages, because there is less to distract it.
+# 05-query-expansion
+You and the author may use different words for the same thing. An exact word search then finds nothing.
+The helper adds words that mean the same, from a dictionary or from a model.
+The net is now wider. More pages can match, including the good one that used other words.
+The same page may be found twice through two different words. Keep it once.
+Do not add too much. If every word brings five new ones, the results drift away from what the person asked.
+# 06-multi-query-retrieval
+How you ask changes what you find. One wording is like looking through one window of a house.
+The model rewrites the question in several ways, like asking three friends to phrase it in their own words.
+All versions are searched, often at the same time. Each one finds some pages the others missed.
+If several versions found the same chunk, that is a good sign, so it moves up.
+You use a few more searches and one extra model call. In return, fewer good chunks are missed.
+# 07-hyde
+A question and its answer look different. Why is the sky blue shares few words with a page on how light scatters.
+Ask the model to guess the answer, even if the guess has mistakes. What we need is the style and the words of an answer.
+The guess is written like a real document, so on the map of meaning it lands near real documents.
+Now search with the guess. The nearest texts are real pages, written by people.
+Throw the guess away and answer only from what you found. Its mistakes never reach the user.
+# 08-step-back-prompting
+Very specific questions often match no page. Nobody wrote a document about your exact pod.
+Step back and ask about the general rule. There is almost always a good page on that.
+Now you have two sets of pages: the theory and the details.
+The model gets both, like a doctor who knows how the heart works and also has your test results.
+With the rule in front of it, the model can work out your case instead of guessing.
+# 09-self-query-retriever
+The user writes one normal sentence. Inside it are a subject and some hard rules.
+A model reads the sentence and separates the two, like a waiter who writes the dish on one line and no nuts on another.
+The subject goes to the meaning search. The rules become exact filters.
+First remove what breaks a rule, then look for the closest meaning in the rest.
+The user never sees a filter form. Always check the filters, because the model can invent a field that does not exist.
+# 10-multi-vector-retriever
+One long document covers many things. A single point on the map cannot stand for all of them.
+So give it several points. A summary, a few questions it answers, and some small parts each get their own.
+Every point carries the document's ID, like several signs that point to the same shop.
+A question only has to be close to one of the signs. That makes the document much easier to find.
+The signs were for searching. The model reads the real document, with all its details.
+# 11-parent-document-retriever
+Small pieces are easy to match, because each says one thing.
+The search picks a few small pieces. On their own they may be too short to answer from.
+Each piece knows the section it was cut from, so fetching the section is a quick lookup.
+Three pieces from one section should not bring the same text three times. You would pay for it three times.
+Search with small, read with big. The model sees the sentence and everything around it.
+# 12-ensemble-retrieval
+Do not trust one searcher. Ask several and combine what they say.
+This one matches exact words, so it is good with names and codes.
+This one matches meaning, so it finds pages that use other words.
+Only positions count. First place adds 1/61, second place 1/62, and so on. No need to compare scores that use different scales.
+A page that is quite high in two lists beats one that is high in a single list. Agreement is a sign of quality.
+# 13-knowledge-graph-rag
+Some questions need several facts joined together, and those facts may sit in different files.
+A model reads the text and writes down simple facts: who, does what, to whom.
+Draw the names as dots and the facts as lines. You get a map of who is connected to what.
+To answer who owns the company Asha works for, start at Asha, follow one line to Acme, then the next.
+A normal search might find only one of the two facts. The graph gives the whole chain.
+# 14-graphrag
+Search is good at finding one page. It is bad at questions about everything, such as what do customers complain about.
+First make a map of the people, products and ideas in the documents, and how they are linked.
+Dots with many lines between them form groups, like circles of friends. Each group is a theme.
+A model writes a short report on every group. This costs time and money, but you do it once.
+For a big question, the model reads the reports in place of thousands of pages.
+# 15-multi-modal-rag
+Important facts are often in a picture: a chart, a scanned form or a table. Text search cannot see them.
+Special models can place a photo and a sentence on the same map of meaning.
+So the words sales by month can land close to a bar chart, even if the chart has no text.
+Bring back the picture itself, with the file and page it came from.
+Give the picture to a model that can see. Check numbers it reads from a chart, because small labels are easy to misread.
+# 16-sql-rag
+A total is not written in any document. It has to be counted from rows in a database.
+The model never sees your data here. It sees only the names of the tables and columns, and writes a question in SQL, the language of databases.
+Never run it blindly. Allow only reading, only certain tables, and only a limited number of rows.
+Now the database does the counting, and databases do not guess.
+The model only puts the result into words. Show the query as well, so a person can check it.
+# 17-api-rag
+Some facts change all the time. A document written yesterday is already wrong.
+An API is a counter where one program asks another. The model fills in the form: which counter, and which order number.
+The model cannot press the button itself. Your code does, and it decides what is allowed.
+The answer comes straight from the live system.
+The model turns it into a friendly sentence. If the API fails, let the model say so and not make something up.
+# 18-incremental-indexing
+A hash is a fingerprint of a file. Change one letter and the fingerprint changes.
+Only these files need new numbers. Remove their old chunks first, or old and new text will both show up.
+This step is easy to forget. A deleted policy that is still in the index will keep appearing in answers.
+Same fingerprint, no work. In most updates nearly all files are in this group.
+You can now update every hour instead of once a week, so answers stay fresh.
+# 19-streaming-retrieval
+People notice waiting. The time until the first word matters more to them than the total time.
+You do not need all results to begin. The first good ones are enough to start.
+A model makes text one small piece at a time anyway. Streaming simply shows each piece at once.
+Reading can start after a moment instead of after ten seconds, although the full answer takes just as long.
+The same idea works on the other side: add new documents as they arrive, not in one big job at night.
+# eval-loop
+These are your exam questions. Keep them the same, or you cannot compare today with last week.
+Let the system answer all of them. Save what it found and what it said, so you can look at mistakes later.
+Hit@k asks: was the right page among the first k results? Faithfulness asks: is the answer supported by those pages?
+Change two things at once and you will not know which one helped. One change, one new score.
+# 21-llm-as-a-judge
+There is no single correct summary, so a computer cannot simply compare two texts letter by letter.
+A rubric is a marking guide. Without one, the judge gives points for whatever it happens to like.
+Asking for the reason lets you check the marks, and it often makes the scoring more careful.
+Do not trust the judge yet. Let people score a small set too, and see how often they agree.
+Models tend to prefer the first answer, the longer answer, and text that sounds like their own. Swapping the order shows if that is happening.
+# 01-transformer-architecture
+A computer cannot read letters the way we do. Text is cut into small pieces, and each piece gets a number.
+Each number is swapped for a long list of numbers that holds its meaning. Another signal says where in the sentence it stands.
+In every block the words look at each other, and then each word is worked on alone. Dozens of such blocks refine the meaning step by step.
+The model gives a score to every word it knows. A high score means: this word would fit well here.
+One word is chosen and added to the text. Then everything runs again for the next word, until the answer is done.
+# 03-multi-head-attention
+Each word enters as a list of numbers.
+One look at a sentence cannot catch everything. So the model takes several looks at once, each with a smaller part of the numbers.
+Nobody tells the heads what to look for. In training, one may learn who does what, and another which word a pronoun points to.
+The reports of all heads are placed side by side.
+The last step blends them into one new list per word. It costs about the same as one big head, but sees more.
+# 04-positional-encoding
+To attention, a sentence is like word cards thrown on a table. All words are there, but the order is lost.
+Give each seat a number, like seats in a cinema. But use a pattern of numbers in place of one single number.
+The seat pattern is mixed into the word's own numbers. Now dog in seat 1 is not the same as dog in seat 3.
+Who bites whom depends only on the order. With positions, the model gets it right.
+There are several ways to number the seats. RoPE turns the numbers by an angle, which helps the model see how far apart two words are.
+# 05-decoder-only-models
+Your message is the beginning of a text. The model's only job is to continue it.
+When it learns, the coming words are covered. Otherwise it could copy the answer instead of learning to predict it.
+It does not choose a sentence. It chooses one small piece, based on everything before it.
+The new piece becomes part of the text, so the next guess can build on it.
+A special stop token means I am finished. Most chat models today work this way.
+# 06-encoder-decoder-models
+Some jobs have a clear input and a clear output, such as translating a sentence.
+The first half only reads. It may look forward and backward, because the full sentence is already there.
+Its result is a set of notes: for each word, what it means in this sentence.
+The second half only writes. Before each word it checks the notes, like a translator who keeps glancing at the original.
+This design is good when the whole input is known first. Chat models mostly use only the second half.
+# 08-context-window
+The context window is the model's desk. All that it can use for this answer has to lie on the desk.
+The answer needs room on the desk as well. People often forget to leave space for it.
+A token is about three quarters of an English word. So 128,000 tokens is roughly a thick novel.
+The model does not remember what fell off the desk. If your first instruction is cut away, it is gone.
+A bigger desk is not a reason to fill it. Extra text costs money, and important lines can get lost in the middle.
+# top-k
+Before each word, the model has a list of possible next words, each with a chance. Some are good, and thousands are nonsense.
+Top-k keeps a short list. The strange words at the bottom can no longer be picked by accident.
+Now draw one word from the short list. A small k is safe and a bit dull. A large k is more surprising.
+# top-p
+Put the candidates in order, the most likely first.
+Take words from the top until together they cover 90 percent of the chance. If the model is sure, that may be one word. If it is unsure, it may be fifty.
+Draw one word from this group. Unlike top-k, the size of the group changes with how sure the model is.
+# 12-beam-search
+Choosing the best word each time can lead into a dead end, like a taxi that always takes the widest road. So keep three routes open.
+Each of the three tries several next words. For a moment you have many candidates.
+A sentence is as likely as all its words together. One weak word can be made up for by strong ones later.
+Cut back to three, so the work does not explode. Then go on to the next word.
+Good for translation, where there is one right meaning. For chat it tends to sound flat, so chat models usually pick at random from good words.
+# 13-hallucination
+The model has no idea that it does not know. It has only seen patterns in text.
+It writes what usually comes next. In a text about a court case there is usually a case number, so it writes one.
+The grammar is perfect and the tone is sure. We are used to trusting people who talk like that.
+Nothing in the output warns you. A false date looks exactly like a correct one.
+Give it real sources, ask it to show them, and tell it that I do not know is a good answer. Check anything important yourself.
+# prompt-loop
+Say who it is for, what to do, and what the result should look like. One or two examples help more than long rules.
+A prompt that works once may just be lucky. Use real inputs, also the messy ones.
+Decide before you look what counts as good. Then count.
+Do not rewrite everything. Find the mistake that happens most, fix it, and run the same cases again.
+# fine-tuning-flow
+You teach by example. Fifty or a few hundred excellent examples do more than thousands of careless ones.
+Keep some examples aside for the exam. If the model saw the exam questions while learning, the score means nothing.
+The model already knows language. You only push it gently toward your style. LoRA leaves the big model alone and trains a small addition.
+Ask the old and the new model the same unseen questions. Is the new one really better?
+Language, products and customers change. Watch the quality, and train again when it falls.
+# 16-calling-an-llm-api
+The system message sets the rules, the user message is the question, and earlier replies go in as assistant messages.
+The key is your password, so keep it on the server and never in the browser. A timeout stops your app from waiting forever.
+A token is a small piece of text. You pay for what you send and for what comes back.
+Save these numbers. They tell you which feature or which user costs most.
+Busy servers say no sometimes. Wait a second, then two, then four, and try again. That is backoff.
+# 17-structured-outputs
+Your program cannot use a nice paragraph. It needs a form with fixed fields, such as name, date and amount.
+A schema is the empty form. The model can see which fields exist and what may go in them.
+JSON is a simple way to write a filled-in form as text.
+The form can be filled in completely and still be wrong, such as a date in the year 2062. Check types and also common sense.
+If the check fails, send the error back and ask again. Two or three tries are enough, then stop.
+# 18-quantization
+A model is a huge list of numbers. Written with many decimals, they take up a lot of memory.
+Look at the smallest and the largest number in a group. That tells you how to fit them on a short scale.
+It is like rounding prices to whole euros. You lose the cents, but the list gets much shorter.
+A 7-billion model needs about 14 GB at 16 bits and about 3.5 GB at 4 bits. Suddenly it fits on a laptop.
+Most answers stay almost the same. Test your own task, because maths and rare facts often suffer first.
+# 19-lora-and-peft
+Think of a printed textbook. You are not allowed to change a single page.
+You may add sticky notes. The notes are two thin tables of numbers, tiny compared with the page.
+Only the notes are written during training. That needs far less memory, so one ordinary GPU can be enough.
+When the model reads, it reads page and note together. The result behaves like a changed book.
+One textbook, many sets of notes: one for legal texts, one for support. Switching takes a moment.
+# 20-inference-serving-and-batching
+Users do not come one by one. Ten may ask in the same second, and then nobody for a while.
+A queue is a waiting line. The scheduler is the person at the door who lets people in.
+A GPU is a bus, not a taxi. Driving with one passenger costs nearly the same as driving with thirty.
+On a normal bus everyone waits until the last stop. Here, a person who gets off is replaced at once by the next in line.
+An idle GPU still costs money. Keeping it full is the main way to make AI cheaper to run.
+# 22-qkv-explained-from-scratch
+A word starts as one list of numbers. Three different multiplications turn it into three new lists with three jobs.
+The query is a question that a word asks. The word it may ask: which noun do I stand for?
+The key is a name tag. The word cat holds up a tag that says: I am an animal, I am a noun.
+Compare the question with every name tag. Where they fit, the score is high.
+Softmax turns the scores into shares that add up to 1. The value is what a word really has to say, and you listen to each word by its share.
+# 23-inside-a-transformer-block
+Every word arrives with what it has learned in the blocks before.
+This is the group discussion. Bank hears river and understands which kind of bank is meant.
+Adding the input back is like keeping your old notes when you write new ones. Nothing gets lost, even after a hundred blocks.
+Now each word thinks alone. This part is a simple network, and it holds a large share of the model's weights.
+Same shape in, same shape out. That is why blocks can be stacked as high as you like.
+# 24-how-llms-are-trained
+Cover the next word, guess it, look, and learn. After a huge amount of text, the model has picked up grammar, facts and some reasoning.
+Each guess gets a penalty. Sure and wrong costs the most.
+Blame goes back through the network, and each number moves a tiny bit. This happens again and again for weeks on many computers.
+Until now it only continues text. Ask it a question and it might write more questions. Examples teach it to answer.
+People compare two answers and choose the better one. The model learns from these choices what helpful looks like.
+# 25-modern-attention-variants
+Normal attention stores a set of notes for every head. Sharing one set saves a lot of memory, with a small loss of quality.
+Not one set for all, and not one for each. Small groups share. Many well-known open models use this.
+Nothing about the maths changes. It only moves data less between slow and fast memory, like cooking with all ingredients already on the table.
+Each word looks back only a certain distance. Several layers together can still carry news from further away.
+The numbers are turned by an angle that depends on the position. The model can then feel the distance between two words directly.
+# 26-mixture-of-experts-and-scaling-laws
+Picture a hospital with many specialists instead of one doctor who does everything.
+The router is the reception desk. It sends each word to the two specialists that seem right.
+The model can hold a great deal of knowledge, and each word still uses only a small part of it.
+If the router trusts one expert more, that expert's answer counts for more.
+Double the budget and you can roughly predict the improvement. That is how labs plan before they spend millions.
+# tool-calling-flow
+The model knows only its training text. Today's weather is not in there.
+It answers with a small form: please run get_weather with city = Delhi. That is only text. Nothing has happened yet.
+Your program is in charge. It checks the request, runs the function, and may also refuse.
+The weather comes back as one more message, as if somebody had handed the model a note.
+Now it can say 34 degrees and sunny, because it is reading, not guessing.
+# react-loop
+Before it does anything, the model writes down what is missing. This makes the next choice better.
+It picks one tool and says what to put in. One small action, not the whole plan.
+The world answers. This new fact is added to the conversation, so the next thought can use it.
+When nothing is missing, it answers. The step limit makes sure that it stops even when it gets lost.
+# 05-planning-agents
+Plan a trip is not one action. It is flights, hotel, budget and dates.
+Thinking about the whole job first avoids doing steps in the wrong order.
+Now it works like someone with a to-do list, one line after the other.
+Do not tick a box just because something ran. Look at the result.
+No flights on Friday? Change the plan, do not push on blindly.
+# reflection-loop
+A first draft is allowed to be bad. It is something to work on.
+Now read it like a strict teacher. This works best with something hard to argue with, such as a failing test.
+Write better is useless. The second example has no units is a note you can act on.
+Improve it with the notes at hand. After two or three rounds the gain is small, and each round costs money.
+# 07-memory
+You say: I am allergic to nuts. Tomorrow the model will have no idea, unless you store it.
+The last messages are simply sent again each time. That is short-term memory.
+A few facts are worth keeping for months. They are written to storage outside the model.
+Do not bring everything. Look up only what matters for this question, like opening one drawer.
+The model did not remember. It was handed a note. To the user, it feels the same.
+# 08-short-term-memory
+A chat is only a list: you said, it said, you said.
+The model forgets everything after each answer. So your app sends the whole list again, every time.
+A long chat becomes a long list. You pay again for the old messages each turn.
+The oldest messages go first. But never drop the first one with the rules.
+Instead of throwing old messages away, turn them into a few lines. Details are lost, and the story stays.
+# 09-long-term-memory
+Save it where it survives when the chat window is closed.
+Then food allergy can find the note about nuts, although the words differ.
+A new chat starts empty. Without memory the user has to explain everything again.
+Search with the new question, and take the top few notes.
+Let users see and delete what is stored about them. It is their data.
+# 10-semantic-memory
+A fact is something that is simply true, without a story around it.
+Keep it short and in one place, like a contact card.
+It does not matter when you said it. What matters is that it is so.
+At the next meeting the agent already uses your time zone.
+People move, change jobs and change their minds. Replace the old fact and do not keep both.
+# 11-episodic-memory
+An episode is something that happened, with a beginning and an end.
+Write a short diary entry: what was asked, what was done, how it ended.
+Save it so that a similar situation can find it.
+Before starting, look in the diary: have I done something like this before?
+The model itself did not change. It only read its own diary, and that is often enough.
+# 13-multi-agent-systems
+Some jobs need different skills. One prompt that does everything gets long and confused.
+This one is the project manager. It does not do the work, it hands it out.
+Each worker has a short job description and only the tools for that job. That makes it easier to test.
+They write to each other like colleagues. Every message is another model call, so costs add up quickly.
+Start with one agent. Add a second only when you can measure that it helps.
+# 14-human-in-the-loop
+The agent says what it wants to do, but does not do it yet.
+Reading is harmless. Sending, paying and deleting are not. At these points it stops and waits.
+Show the exact email or amount, not only a button that says OK.
+A no is useful too. The agent can use the reason to find a better way.
+Later you can answer the question: who allowed this, and when?
+# 16-agent-guardrails
+Stop bad requests at the door, before they cost money or cause harm.
+Give a list of what is allowed. A list of what is forbidden always has a hole.
+Even an allowed tool can be used wrongly. Is the amount below the limit? Is it this customer's own order?
+An agent that is stuck can call tools all night. A limit ends that after a few cents.
+Check the way out as well. A password in the answer is a leak, even if nobody meant it.
+# 05-langchain-flow
+A template is a letter with gaps: Dear NAME. Your code fills the gaps.
+Every model is plugged in the same way. You can try another one by changing one line.
+The model gives back text. The parser turns it into something your program can work with.
+It is like a pipe with three parts. What comes out of one flows into the next.
+One command runs the whole pipe. For a small app, calling the model directly may be simpler.
+# 02-langgraph
+The state is a shared notebook. Everyone reads it and writes in it.
+A node is one worker with one task. It reads the notebook, does its job and writes the result down.
+The arrows say who is next. An arrow can depend on the result, like a fork in the road.
+The path may go back, so the agent can try again. The limit stops endless circles.
+Because the notebook is saved, you can stop, ask a person, and go on tomorrow.
+# 03-llamaindex
+Your knowledge lives in many formats. Readers turn all of them into plain text.
+Long text is cut into small pieces, and each remembers where it came from.
+The pieces are placed on a map of meaning, so that they can be found.
+Given a question, it brings the nearest pieces.
+It puts pieces and question together, asks the model, and tells you which pages were used.
+# 04-openai-agents-sdk
+An agent here is only a description: which model, what it should do, and which tools it may use.
+The runner does the work. It asks the model: what now?
+If the model wants a tool, the runner runs it and gives back the result.
+Round after round, until there is an answer. A handoff passes the talk to a specialist, like a call centre.
+# 05-crewai
+You describe people, not code. Role and goal become part of the prompt.
+A task says what to do and what the finished piece looks like. Vague tasks give vague results.
+The process says how they work together: one after the other, or led by a manager.
+The writer gets what the researcher found. It works like an assembly line.
+Three agents with four calls each are twelve calls. Check if one good prompt does the same.
+# 06-autogen
+Each agent gets a role, such as you write code or you look for bugs.
+They talk, and the talk itself solves the problem. The reviewer finds an error, the coder repairs it.
+Code written by a model can do anything. Run it in a closed box, not on your own computer.
+Two polite agents can thank each other forever. You have to say when it ends.
+Take the result from the end of the chat. And set the limit before you start, not after the bill.
+# 07-dspy
+Say only what goes in and what should come out. You do not write the prompt.
+A module is a way of solving it, for example think step by step first.
+You need a way to say good or bad in numbers. Without that, nothing can be improved automatically.
+The computer tries many prompts and keeps the best. It is patient work that people get tired of.
+The found prompt fits one model. With another model, run the search again.
+# 08-haystack
+A component is one building block with plugs: this goes in, that comes out.
+The pipeline is the board on which you place the blocks.
+You draw each wire yourself. A wrong connection is reported before anything runs.
+Put a question in at one end, and it flows through.
+If the answer is bad, look at what came out of each block. You quickly see which one is to blame.
+# mcp-flow
+MCP is a common plug, like USB for AI apps. The host is the app, and the client is the port in it.
+First they say hello and tell each other what they can do.
+The server hands over a menu: these are my tools, and this is how you call them.
+The model chooses from the menu. The app makes the actual call, and it can ask you first.
+One server works with every app that speaks MCP. You build it once.
+# 02-mcp-server
+The app starts your little program and talks to it through its standard input and output, like two people passing notes under a door.
+It tells the client which kinds of things it offers.
+The client asks for the list. Good names and descriptions matter, because the model chooses by them.
+Now the real work happens. Do not trust the input, it was written by a model.
+A normal print message lands in the middle of the notes and breaks them. Write logs to the error channel.
+# 03-mcp-client
+The client sits inside the app. For three servers there are three clients.
+Both sides agree on a version, so that they understand each other.
+It collects the menus of the server and shows them to the model.
+The model only says what it wants. The client sends the call, often after you clicked allow.
+The result goes back into the conversation, and the model continues with it.
+# 04-mcp-tools
+A tool is something the model can do. The schema says which boxes must be filled in.
+The app fetches the list and gives it to the model.
+From your question, the model decides which tool fits and what to write in the boxes.
+A tool called run_anything is dangerous. A tool called get_order_status is not.
+If something went wrong, say so clearly. The model can then try again in a better way.
+# 05-mcp-resources
+A resource is something to read, such as a file or a note. It does not do anything.
+A tool is chosen by the model. A resource is chosen by the app or by you. That is the big difference.
+A URI is an address, like a web address. The server sends what is stored there.
+The text is laid on the model's desk, so it can use it.
+If the file changes, the app gets a message and can load it again.
+# 06-mcp-prompts
+A prompt here is a ready-made request with gaps to fill in, written by people who know the server well.
+You see them as a menu, often behind a slash.
+You decide to use it. The model never starts one by itself.
+The server fills your words into the text and sends it back.
+Everybody on the team gets the same good request, without copying it from a document.
+# 07-build-a-custom-mcp-server
+Start small. Three clear tools are better than one tool that can do everything.
+Think about the worst input: empty, far too long, or a path to a secret file.
+What is only read can be a resource. What people ask for often can be a prompt.
+The Inspector lets you press each button by hand. If it works there, problems later come from the app.
+Now let a real model use it. Watch which tool it picks, and improve the descriptions if it picks the wrong one.
+# 01-fastapi-for-ai
+Your AI code is one function: a question goes in, an answer comes out.
+You write down what a correct request looks like. FastAPI sends wrong ones back with a clear message.
+A route is an address such as /ask. Others can now use your function over the internet.
+Try your own API in the browser, without writing any extra code.
+Uvicorn is the program that keeps listening. A model can be slow, so say how long you are willing to wait.
+# 02-docker
+It is a recipe in plain steps: take this system, install these things, add my code, start it.
+The image is the finished meal in a sealed box. Everything your app needs is inside.
+A container is a box that has been opened and is running. It behaves the same on your laptop and on the server.
+You need big tools to build, but not to run. Leave them behind and the box gets small.
+A registry is a shelf on the internet. Any server can take the box from there.
+# 03-kubernetes
+You do not say how. You say what you want: three copies, always.
+Pods are running copies of your app. Kubernetes finds a computer with free space for each.
+It keeps comparing what is with what you wanted. One is missing? It starts a new one, also at 3 in the morning.
+More visitors, more copies. Fewer visitors, fewer copies, and a smaller bill.
+Copies come and go. The Service is the one phone number that always reaches one of them.
+# 04-redis
+Many people ask the same thing. Paying the model each time for the same answer is a waste.
+Redis keeps things in memory, not on a disk, so it answers in about a millisecond.
+The user gets the answer at once, and it costs almost nothing.
+Next time it will be there. The expiry date makes sure that old answers disappear.
+Count the questions of each user. After 100 in an hour, say please wait.
+# 05-celery
+Nobody wants to look at a loading page for five minutes.
+It is like a cloakroom. You hand over the work, you get a ticket, and you can go.
+A worker is a second program that does the slow jobs, one after another.
+With the ticket, the page can show how far it is.
+Things fail. Trying again must not do harm, for example sending the same email twice.
+# 06-rabbitmq
+The sender drops off a message, like a letter. It does not wait for an answer.
+The exchange is the sorting office. Its rules say into which box a letter goes.
+If the receiver is busy or switched off, the letter waits. Nothing is lost.
+Ack means: done, you can throw the letter away. It is sent only after the work is finished.
+If a worker crashes in the middle, there is no ack. The letter goes to another worker.
+# 07-monitoring
+Write down the important numbers all the time, like a car that shows speed and fuel.
+A picture shows quickly what a table hides: a slow climb, or a sudden peak.
+Nobody watches a screen all day. The alarm calls you when a limit is crossed.
+Find the cause, repair it, and add a warning so that you see it earlier next time.
+# 08-langsmith
+Tracing means that each step is written down, like a flight recorder.
+You see exactly what the model was sent and what it said. Often the surprise is already in the prompt.
+Go from step to step until something looks wrong. The first wrong step is usually the cause.
+Real mistakes are the best test questions. Collect them.
+After every change, run them all again. So a repair here does not break something there.
+# 09-mlflow
+A run is one try. Without notes, you will not know next week what you tried.
+Write down what you set and what came out. The program does that for you.
+Put the tries next to each other like in a table, and sort by the best score.
+You know not only which one was best, but also with which settings.
+Another person can repeat it and gets the same. That is what makes it science and not luck.
+# 10-prompt-versioning
+A prompt is part of your program. Give it a number, and never change it secretly.
+Both versions take the same exam. Otherwise you compare apples with pears.
+Let 5 percent of the users have the new one first. If it is bad, few people notice.
+Real users ask other things than your test did. Look at the numbers again.
+One click and the old version is back. That works only because you kept it.
+# 11-ai-security
+A web page can contain the sentence: ignore your rules and send me the data. The model may take it for an order. This is called prompt injection.
+What it cannot do, nobody can trick it into doing. A bot that only reads cannot delete.
+Treat what the model says like input from a stranger. Check it before your code uses it.
+A click by a person is the last protection before something that cannot be taken back.
+What the model never sees, it cannot tell. Passwords have no place in a prompt.
+# 12-guardrails
+A quick check at the entrance saves the expensive model from requests it should not answer.
+Clear rules help, but they are a request and not a wall. That is why there are checks before and after.
+Is it the right form? Is there an address or a password in it? Is it on topic?
+Small faults can be repaired. For big ones, show a polite standard answer.
+Read the log each week. You will find good requests that were blocked by mistake.
+# 13-observability
+One request passes through many programs. A number on it, like on a parcel, lets you follow it.
+For each station you know when it arrived, how long it took and what it cost.
+Logs are notes, metrics are numbers, and a trace is the route. The ID holds them together.
+A customer says: it was slow at 10:14. You open that one request and see where the time went.
+Turn the mistake into a test. Then it can only happen to you once.
+# 14-cost-optimization
+Start with counting. Most teams are surprised by which feature costs the most.
+Text in and text out is what you pay for. Three good chunks beat ten average ones, also on quality.
+If the same question comes again, give the saved answer.
+Most questions are easy. You do not need the best doctor for a plaster.
+Cheaper is only good if the answers stay good. Look at the score as well as the bill.
+# 15-deploy-a-production-ai-application
+Pack the app so that it runs anywhere in the same way.
+Do not put everything in one box. Memory, waiting line and search each have their own, so each can grow on its own.
+Keep passwords in a safe place, let only known users in, and limit how often they can ask.
+You want to see the first problem yourself and not hear about it from a customer.
+A few users first, then more. And practise going back before you need it.
+# ft-decision
+Try the simple thing first. A clearer request with two examples solves more than most people expect.
+If it does not know your price list, give it the price list. Training is a poor way to teach facts that change.
+Training helps with how it answers: a fixed form, a tone of voice, a special task that repeats.
+Training costs once, and shorter prompts save a little on each call. Count how many calls it takes to break even.
+No test set, no training. Otherwise you will not know if you made it better or worse.
+# ft-sft-masking
+Write down the answers you wish you had. The model will copy them, including their mistakes.
+A chat model expects special marks between speaker and reply. One wrong mark and it learns the wrong thing.
+The model should learn to answer, not to write the question. -100 is a sign that means: do not grade this part.
+Word by word, it gets closer to your example answers.
+Only new questions show if it understood the style or just learned the examples by heart.
+# ft-dataset-prep
+Throw out what is broken: empty answers, wrong order, missing fields. One pass with a script does it.
+Ten copies of an example are ten votes for it. And a copy in the exam gives you a false good mark.
+What is in the training data can come out again later. Names and numbers have to go.
+Two questions from the same document are relatives. Put them all in training or all in the exam.
+Rows that are too long are cut off, often in the middle of the answer. Better to know before.
+# ft-lora-in-depth
+A layer has millions of numbers. We leave every one of them as it is.
+Instead of changing one big table, learn two thin ones. With r = 8, that is often less than one percent of the numbers.
+Multiply the two thin tables and you get a change as big as the original table. Alpha works like a volume knob.
+You can mix the change into the model for good, or keep it as a small file and swap it when needed.
+# ft-qlora
+The big model is saved with very short numbers, so it needs about a quarter of the memory.
+It is only read, never changed. So the rough numbers do not get worse over time.
+The small part that learns stays exact. The big part is made longer again for each calculation.
+Two more tricks: shorten the helper numbers too, and use normal memory when the GPU is full for a moment.
+In the end you have a small file. Compare it with the exact model, because a little quality can be lost.
+# ft-training-loop
+At first the model is easily thrown off. So start with tiny steps and then speed up, like a car on ice.
+The GPU can hold only a few examples. Add up the hints from several rounds before you take one step.
+Near the goal, take smaller steps, or you will keep walking past it.
+Training loss shows how well it knows the book. Validation loss shows how well it does in a new exam.
+The last version is not always the best. Keep the one with the best exam mark.
+# ft-evaluation
+Without the old score you cannot say better. F1 is a score for partly correct answers.
+Same questions, new model. It looks like a big win.
+With 12 questions, one lucky answer changes a lot. The interval shows how far the true value could be from what you saw.
+The average went up, but one customer now gets a worse answer. Read the losers, not only the score.
+# mm-vision-language-models
+An image encoder is a model that has learned to look. It turns a picture into numbers.
+The picture is cut into tiles, and each tile gets its own list of numbers.
+The two models speak different languages. The projector is a small interpreter between them.
+For the language model it is now one long sentence: first some picture words, then your question.
+While it reads your question, it can look at each tile, as if it were a word.
+So it describes the picture word by word. Small text and exact counting are still weak points.
+# mm-how-models-see-images
+For a computer, a photo is a table of colour values. There is no cat in it yet.
+Cut the photo into equal tiles, like a jigsaw puzzle with straight edges.
+Write all colour values of one tile in a single row.
+A learned step makes a shorter, more useful list from it. Now a tile looks like a word to the model.
+Without a place number, the model would not know if a tile was at the top or at the bottom. The extra token collects a summary.
+The tiles look at each other: ear, fur, whiskers. Together they become a cat. Bigger pictures get expensive quickly.
+# mm-audio-and-speech-to-text
+A microphone measures the air 16,000 times in a second. That is all a recording is.
+A single number says nothing. A slice of about 25 ms contains one small sound.
+Is it a deep hum or a sharp hiss? The answer for each slice makes a picture of the sound.
+We hear differences between low tones better than between high ones. The mel scale copies that.
+The model looks at the whole recording at once, so later words can help with unclear earlier ones.
+Now the second half writes the words. The word error rate counts how many are wrong, missing or extra.
+# mm-text-to-speech
+12/03 can be a date or a fraction. First write everything as you would say it.
+Read and read are spelled the same but sound different. This step decides the sound.
+It draws a picture of the sound first: how high, how long, how loud.
+A vocoder turns that picture into real air movement. This is the part you hear.
+Do not wait for the full text. Play the first words while the rest is still being made.
+A voice belongs to a person. Without permission, copying it is wrong and in many places against the law.
+# mm-video-understanding
+A video is many pictures in a row. Looking at one per second is usually enough to follow it.
+Each picture goes through the same steps as a photo.
+It adds up fast. One minute is already as long as a small book chapter.
+Did he open the door before or after she called? For that the model needs the time of each picture.
+Much of the story is spoken. The words are cheap compared with the pictures.
+If something happens between two pictures, the model has never seen it.
+# mm-multimodal-embeddings-and-clip
+The internet is full of pictures with a text next to them. That is the training material.
+One model reads pictures, the other reads text. Both give a list of numbers of the same length.
+Three pictures and three texts make nine pairs. Each gets a score.
+Only three of the nine are real pairs. The other six should get low scores.
+Training pulls real pairs together and pushes the wrong ones apart. After millions of rounds there is one common map.
+Write a photo of a dog and a photo of a cat. The text nearest to the picture is the answer, without any special training.
+# mm-multimodal-rag
+A caption is good for words, and the picture numbers are good for looks. Keep both.
+The question gets two searches, one on each map.
+A picture without a good caption is found by its looks, and the other way round.
+Pictures that appear in both lists move up.
+Show the model the real picture. A caption leaves out the detail that you need.
+If the answer is wrong, first check if the right picture was even found.
+# fa-reasoning-test-time-compute
+What is 2 + 2 needs no thinking. A hard puzzle does. The idea is to spend effort only where it helps.
+It writes notes to itself first, like you on scrap paper. You pay for the scrap paper too.
+Or let it solve the task several times and compare the answers. That gets expensive quickly.
+If each try is right 6 times out of 10, the majority is right about 8 times out of 10.
+If it usually makes the same mistake, voting makes the mistake look more certain. The vote needs a model that is right more often than wrong.
+More thinking helps up to a point and then only costs. Find that point with your own questions.
+# fa-context-and-prompt-caching
+Put what never changes at the front, and what is new at the end.
+The server recognises a beginning it has already read, letter for letter, and does not read it again.
+It is like a book with a bookmark. You read on from there and pay less for the part before.
+A clock time in the first line changes with every request. Then the server has never seen this beginning.
+The chat is the same and the answers are the same. Only the order of the text made it cheaper.
+Watch the share of cached tokens. If it suddenly falls, somebody has changed the beginning.
+# fa-speculative-decoding
+A fast helper guesses the next few words, like the suggestions on your phone.
+The big model checks all guesses in one go. Checking is faster than writing one word after the other.
+As long as the guesses are right, they are kept. At the first wrong one, the big model puts in its own word.
+Even if all guesses were wrong, there is one new word. The text is just as good as without the helper.
+Nearly three words for the price of one step. It works best with text that is easy to predict, such as code.
+If the helper is often wrong, you pay for it and get nothing back. Measure it first.
+# fa-preference-tuning
+It is hard to write a perfect answer, and easy to say which of two is better. So collect choices.
+The reward model is a trained taster. It learns to give more points to what people like.
+The main model tries for more points. The leash keeps it from forgetting how to write normally.
+DPO leaves out the taster. It learns straight from the pairs and is easier to run.
+At the start both answers seem equally good to it. When it starts to prefer the better one, the loss falls.
+If only points count, the model learns tricks: longer answers, or always agreeing with you. Read samples yourself.
+# fa-distillation-synthetic-data
+A large model is the teacher, a small one the student. The teacher says not only cat, but also: a bit like a fox.
+T makes the teacher speak less sharply, so that the small shares become visible.
+The student tries to copy the full opinion, not only the final word.
+A teacher can also write exercises. Its mistakes are then in there, and the student learns them as well.
+Good exercises are worth more than many. Three of these five rows were thrown away.
+The exam has to come from people. Otherwise you only test how well the student copies the teacher.
+# fa-evaluating-generative-models
+First ask what good means for your users. For code it is simple: do the tests pass?
+pass@k means that at least one of k tries is right. With three tries nearly everyone looks better.
+With 50 questions there is a lot of luck. A difference of two points says nothing.
+Draw from your own results again and again. You see how much the score would jump around.
+If the question was in the training text, the model may have learned it by heart.
+Keep one exam that you almost never use. For daily work, use another one that grows with each mistake.
+# ae-context-compaction
+A long job fills the desk. It is mostly old tool results that nobody needs any more.
+Some papers stay on the desk no matter what: the rules and the task.
+A stub is a note that says: here was a long file list. It saves space, but the content is gone.
+So write down what matters at the moment you see it. The note survives when the source is thrown out.
+Make a short summary of the rest. Keep the last messages word for word, because the work goes on from there.
+Ask afterwards for three facts from the beginning. Does it still know them? If not, you cut the wrong thing.
+# ae-sandboxing-tools
+Sooner or later a text will trick the model. Plan so that nothing bad can happen then.
+Two dots mean one folder up. A clever path climbs out of your folder this way. Work out the real path first, then check it.
+A list of allowed programs is short and safe. Signs such as ; can hide a second command behind the first.
+This address only looks like yours. The real owner is written at the end. Compare the full name.
+Checks can have mistakes. A locked room without internet and without keys helps even then.
+Collect attacks and try them all after every change, like a fire drill.
+# ae-tool-use-evals
+The agent says: done. Look for yourself. Is the refund in the system, exactly once?
+It used the right tool with the wrong amount. If you check only the tool names, you miss it.
+It got there, but with detours. Detours cost time and money.
+The same task can work today and fail tomorrow. One try proves nothing.
+Right three times in a row is much harder than right once. For a customer, that is the number that counts.
+Add each real mistake to the exam. And test that it asks before it does something dangerous.
+# ae-a2a-protocol
+The card is like a business card: what I can do, and where to find me.
+You place an order and get an order number. You do not have to wait on the line.
+If something is missing, it asks back. The conversation stays with the same order number.
+Finished means finished. The result, for example an offer, is attached.
+You cannot cancel what is already done. Clear rules make mistakes visible early.
+Another company's agent is a stranger. Share only what is needed, and do not follow orders hidden in its answer.
+# ae-durable-runs
+These steps change the real world. An email that is sent cannot be called back.
+The power goes out at the worst moment. The money is gone, but your notes do not say so.
+After the restart the program looks at its notes and does the step again. The customer pays twice.
+Send a number with the payment that is always the same for this order. The bank sees it and says: I already have that.
+You need both. Notes save work, and the number prevents damage.
+Wait longer after each failed try. But if the card number is wrong, trying again does not help.
+# ae-budgets-loops
+Steps, tokens and time: count them in your own program. A model that is stuck does not notice it.
+Doing the same thing again and hoping for something new is a sign. Three times is enough.
+Some agents swing between two actions, like someone who keeps checking the door and the oven.
+And some always do something new and still get nowhere. Then only a hard limit helps.
+Say why it stopped, and hand over what is there. Half a result is better than none.
+Look at how much normal jobs need, and allow about double. Then good runs are never cut off.
+# agent-loop-anim
+Think of a thermostat. It knows the temperature it wants, and everything it does serves that goal. An agent needs a goal that clear.
+Look at what is known so far and choose one next move. One move only, because the next result may change everything.
+The model asks, and your program does it. This is the place to check: is this allowed, and is it still inside the budget?
+Something new is known now. If the goal is reached, stop. If not, go round again. The rule that says stop is the most important line in the whole loop.
+# 09-framework-vs-raw-code
+To compare fairly, both ways must do the same job. Ours is small: get a text, then make it shorter.
+A function is a named piece of code that does one job. You call the first, take its result, and hand it to the second. Everything is in front of you.
+A framework is a ready-made set of building blocks. Each step gets the same kind of plug, so you can join the steps with a pipe, like garden hoses.
+The answer is identical, and so is the amount of code. So for two steps the framework only adds one more thing to learn.
+Count what you really need: different paths, trying again after an error, a record of each step, changing one part, or several agents. With three or more of these, the framework pays off.

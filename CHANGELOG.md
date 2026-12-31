@@ -7,6 +7,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 
 ### Added
 
+- **Every lesson is a 3D walk.** All lessons open with a step-by-step scene: an everyday picture, what it is, why we need it, how it
+  works, what goes wrong, a quick check and what to answer in an interview. The full article follows below. Addresses are unchanged.
+  Code: `scripts/walk_build.py`, `scripts/walks_hand.py`, `scripts/walk_plain.txt`, `scripts/walk_why.txt`, `scripts/site/walk/`.
+- **An infographic for every lesson.** Pictures with the steps in full sentences, also used as the share picture and listed in the
+  sitemap. Code: `scripts/make_infographics.cjs`, files in `docs/infographics/`.
+- **Four guides as pages:** what AI engineering is, how to become an AI engineer (six study plans), projects, and interview questions.
+  They were Markdown files in this repo before. Code: `scripts/build_guides.py`.
+- **Quiz cards on every lesson page that has checkpoint questions.** Same spaced-repetition boxes as the full quiz. Code: `scripts/site/lessonquiz.js`.
+- **A logo.** Three rising steps, as SVG, favicon, phone icon and web manifest. Files: `scripts/site/brand/`.
+- **The front page lists every lesson** by phase and answers five first questions, in the HTML itself.
+- **AI On-Call in 3D, without typing.** The broken system is a scene, and every move is a button. Commands still work.
+  Code: `scripts/site/play/stage.js`.
+
+- **A share picture for AI On-Call.** Links to `/play/` on LinkedIn, X and WhatsApp now show the game instead of a text-only card.
+
+- **Accounts and a personal dashboard.** Visitors can log in with their email: they get a 6-digit code, no password. Their lesson,
+  quiz and AI On-Call progress (XP, badges, streak, best runs) is saved to their account and merged with what is already in the
+  browser, so it follows them to every device. The new `/dashboard/` page shows lessons done per phase, quiz cards known and due,
+  game rank and XP, incidents solved with stars, badges, and a "Continue" link. Lessons stay public; only the dashboard needs a login.
+  The backend is the "MSD Roadmap Accounts" WordPress plugin on mernstackdev.com (same domain, no CORS); without it, every account
+  control hides itself and progress stays in the browser as before. Code: `scripts/site/account.js`.
+- **Player card in AI On-Call.** The hub shows who is playing and whether progress is synced, and a chip next to the clock keeps your
+  rank and XP in view during an incident.
+
 - **Phase 5 · "Framework vs raw code"** (`05-frameworks/topics/09-framework-vs-raw-code.md`): a direct side-by-side
   comparison of the same small task (fetch then summarize) written with no framework versus with this phase's own
   pipe-syntax demo (`fw_mini_chain.py`), plus a raw-retry-loop vs retry-decorator comparison, and a concrete decision
@@ -14,7 +38,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
   multi-agent coordination). One new animation, 3 new interview questions. The roadmap now has 145 topics, 142
   animations and 161 checkpoint questions.
 
+### Fixed
+
+- Plain web addresses in "Go deeper" lists are links now, so every lesson links to its sources.
+
+- AI On-Call: locked incident cards and the coach's step label in dark mode now meet WCAG AA contrast.
+
 ### Changed
+
+- **Search titles.** Every lesson page has a title written for the words people search ("HNSW Explained: How Vector Search Finds
+  Neighbours Fast" instead of "HNSW | AI Engineer Roadmap"). The heading on the page is unchanged. Code: `scripts/search_titles.py`.
 
 - **Light by default.** A first visit opens in the light theme, whatever the device's setting, and so do visitors without
   JavaScript. A visitor who picks dark keeps it (also when they picked it on mernstackdev.com), and "auto" (follow the device) is
