@@ -5,8 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 
 ## [Unreleased]
 
+### Changed
+
+- **The article comes first again.** Each lesson page shows its full text in the original order, and the 3D picture stands beside it. It follows
+  the section being read, can be stepped by hand, and opens full screen on request. On phones it is a small card in the text.
+- **Full-width reading.** The lesson list is hidden until "All lessons" is pressed, on every page.
+- New in each lesson: "Why do we need it?" (`scripts/walk_why.txt`), "In one picture", and "Words to know" from the glossary.
+- The 3D picture rests after 30 seconds without a new step, to save battery.
+
 ### Added
 
+- **Ten lessons in Hindi** at `/hi/`, with their own 3D steps, interview answers and share pictures. English and Hindi pages point to each
+  other for search engines. Code: `scripts/build_hindi.py`, `scripts/hindi_a.py`, `scripts/hindi_b.py`.
+- **"From a real project" boxes** in 14 lessons. Each fact comes from the code of an open-source project by the author and links to the
+  exact lines. Code: `scripts/project_notes.py`.
 - **Every lesson is a 3D walk.** All lessons open with a step-by-step scene: an everyday picture, what it is, why we need it, how it
   works, what goes wrong, a quick check and what to answer in an interview. The full article follows below. Addresses are unchanged.
   Code: `scripts/walk_build.py`, `scripts/walks_hand.py`, `scripts/walk_plain.txt`, `scripts/walk_why.txt`, `scripts/site/walk/`.
@@ -40,6 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
 
 ### Fixed
 
+- Interview answers showed raw `<details>` code on all lesson pages. They are click-to-open boxes now.
 - Plain web addresses in "Go deeper" lists are links now, so every lesson links to its sources.
 
 - AI On-Call: locked incident cards and the coach's step label in dark mode now meet WCAG AA contrast.

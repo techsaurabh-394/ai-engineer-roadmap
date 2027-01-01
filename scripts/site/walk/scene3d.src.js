@@ -155,7 +155,7 @@ export function mount(host, scene, opt = {}) {
     const left = typeof opt.padLeft === 'function' ? opt.padLeft() : opt.padLeft || 0, We = Math.max(200, W - left), narrow = We < 480, min = narrow ? 330 : 500; let w = x1 - x0, h = y1 - y0; if (w < min) { x0 -= (min - w) / 2; w = min; } const pt = (opt.padTop || 0) + (opt.padBottom || 0), ar = We / Math.max(1, H - pt); if (w / h < ar) { const q = h * ar; x0 -= (q - w) / 2; w = q; } else { const q = w / ar; y0 -= (q - h) / 2; h = q; }
     const z = w / We; y0 -= (opt.padTop || 0) * z; h += pt * z; x0 -= left * z; w += left * z; return { x: x0 + w / 2, y: y0 + h / 2, w: w * 1.05 };
   };
-  const step = (i, again) => {
+  const step = (i, again) => { busy = performance.now();
     const s = scene.steps[i]; if (!s || (i === cur && !again)) return; cur = i; const on = {}, st = {};
     if (s.only) s.only.forEach((id) => { on[id] = 1; }); else for (let j = 0; j <= i; j++) { (scene.steps[j].add || []).forEach((id) => { on[id] = 1; }); (scene.steps[j].drop || []).forEach((id) => { delete on[id]; }); }
     for (let j = 0; j <= i; j++) { const q = scene.steps[j].set || {}; for (const k in q) st[k] = { ...st[k], ...q[k] }; }
@@ -198,8 +198,9 @@ export function mount(host, scene, opt = {}) {
   };
   const haze2 = new Color(0xc21f3e);
   const tone = () => { dark = document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); haze.set(dark ? 0x232b4c : 0xe4eafb); W3.environmentIntensity = dark ? 0.36 : 0.46; key.intensity = dark ? 1.6 : 1.95; hemi.intensity = dark ? 0.3 : 0.42; shMat.opacity = dark ? 0.42 : 0.17; shMat.color.set(dark ? 0x04060f : 0x26315f); dMat.color.set(dark ? 0x4a5890 : 0xa9b6de); dMat.opacity = dark ? 0.5 : 0.75; wake(); };
-  const size = () => { const b = host.getBoundingClientRect(); if (!b.width || !b.height) return; W = b.width; H = b.height; R.setPixelRatio(Math.min(devicePixelRatio || 1, slow ? 1 : 2)); R.setSize(W, H, false); cam.aspect = W / H; if (cur >= 0) { const ids = Object.keys(vis), foc = W < 480 ? hotIds.filter((x) => vis[x]) : ids; want = fit(foc.length ? foc : ids); now = { ...want }; } wake(); };
-  function tick(t) { raf = 0; if (dead || !seen) return; const d = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t; if (reduce) { draw(0.016, true); return; } draw(d, false); frames++; if (frames > 20 && !slow) { gap = gap * 0.93 + d * 0.07; if (frames > 80 && gap > 0.036) { slow = 1; R.setPixelRatio(1); R.setSize(W, H, false); key.shadow.mapSize.set(1024, 1024); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; } } wake(); }
+  const size = () => { busy = performance.now(); const b = host.getBoundingClientRect(); if (!b.width || !b.height) return; W = b.width; H = b.height; R.setPixelRatio(Math.min(devicePixelRatio || 1, slow ? 1 : 2)); R.setSize(W, H, false); cam.aspect = W / H; if (cur >= 0) { const ids = Object.keys(vis), foc = W < 480 ? hotIds.filter((x) => vis[x]) : ids; want = fit(foc.length ? foc : ids); now = { ...want }; } wake(); };
+  let busy = performance.now(); const stir = () => { busy = performance.now(); wake(); };   // after half a minute without a new step or a pointer the picture rests, to save battery
+  function tick(t) { raf = 0; if (dead || !seen) return; if (t - busy > 30000 && !reduce) { last = 0; return; } const d = Math.min(0.12, last ? (t - last) / 1000 : 0.016); last = t; if (reduce) { draw(0.016, true); return; } draw(d, false); frames++; if (frames > 20 && !slow) { gap = gap * 0.93 + d * 0.07; if (frames > 80 && gap > 0.036) { slow = 1; R.setPixelRatio(1); R.setSize(W, H, false); key.shadow.mapSize.set(1024, 1024); key.shadow.map && key.shadow.map.dispose(); key.shadow.map = null; } } wake(); }
   let gap = 0.016; function wake() { if (!raf && !dead && seen) raf = requestAnimationFrame(tick); }
 
   /* ---- turn it with the mouse or a finger; click to pick ---- */
@@ -207,7 +208,7 @@ export function mount(host, scene, opt = {}) {
   const down = (e) => { if (e.button) return; drag = { x: e.clientX, y: e.clientY, az, el: el0, far: 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; };
   const move = (e) => { if (!drag) return; const x = e.clientX - drag.x, y = e.clientY - drag.y; drag.far = Math.max(drag.far, Math.hypot(x, y)); az = MathUtils.clamp(drag.az - x * 0.006, -1.25, 1.25); el0 = MathUtils.clamp(drag.el + y * 0.004, -0.42, 0.6); if (reduce) wake(); };
   const up = (e) => { if (!drag) return; const f = drag.far; azT = az; elT = el0; drag = null; canvas.style.cursor = 'grab'; if (f < 6 && opt.onPick) { const b = canvas.getBoundingClientRect(); m2.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(m2, cam); const h = ray.intersectObjects(list.filter((t) => t.on).map((t) => t.root), true)[0]; if (h) { let o = h.object; while (o.parent && o.parent !== W3) o = o.parent; const t = list.find((q) => q.root === o); if (t && t.n.pick !== false) opt.onPick(t.n.id); } } };
-  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('pointerdown', down); host.addEventListener('pointermove', stir, { passive: true }); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { drag = null; });
   const io = new IntersectionObserver((e) => { seen = e[0].isIntersecting; last = 0; wake(); }); io.observe(host); const ro = new ResizeObserver(size); ro.observe(host); const mo = new MutationObserver(tone); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   tone(); size();
   return {

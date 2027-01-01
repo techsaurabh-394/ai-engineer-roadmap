@@ -31,6 +31,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import build_guides  # noqa: E402
+import build_hindi  # noqa: E402
+import project_notes  # noqa: E402
 import seo  # noqa: E402
 import walk_build  # noqa: E402
 from walks_hand import HAND  # noqa: E402
@@ -187,6 +189,18 @@ def render(md: str, link, img) -> tuple:
                 out.append(f'<h{level} id="{hid}">{inline(text, link)}</h{level}>')
             i += 1
             continue
+        if stripped.startswith("<details"):   # a question with a hidden answer
+            buf = []
+            while i < len(lines):
+                buf.append(lines[i])
+                i += 1
+                if "</details>" in buf[-1]:
+                    break
+            blob = re.sub(r"</?details>", "", "\n".join(buf))
+            summary = re.search(r"<summary>(.*?)</summary>", blob, re.S)
+            inner = render(blob.replace(summary[0], "", 1) if summary else blob, link, img)[1]
+            out.append(f'<details class="qa"><summary>{inline(summary[1].strip() if summary else "Answer", link)}</summary>{inner}</details>')
+            continue
         if stripped.startswith(">"):
             buf = []
             while i < len(lines) and lines[i].strip().startswith(">"):
@@ -230,13 +244,15 @@ def render(md: str, link, img) -> tuple:
         i += 1
         while i < len(lines):
             nxt = lines[i].strip()
-            if (not nxt or nxt.startswith(("#", ">", "```", "~~~", "|", "<!--")) or re.match(r"^([-*+]|\d+\.)\s+", nxt)
+            if (not nxt or nxt.startswith(("#", ">", "```", "~~~", "|", "<!--", "<details")) or re.match(r"^([-*+]|\d+\.)\s+", nxt)
                     or re.match(r"^!\[", nxt)):
                 break
             buf.append(nxt)
             i += 1
         out.append(f"<p>{inline(' '.join(buf), link)}</p>")
-    return title, "\n".join(out), toc
+    # the same inside a numbered list, where the answer follows the question on one line
+    page_html = re.sub(r"\s*&lt;details&gt;\s*&lt;summary&gt;(.*?)&lt;/summary&gt;(.*?)&lt;/details&gt;", r'<details class="qa"><summary>\1</summary><p>\2</p></details>', "\n".join(out), flags=re.S)
+    return title, page_html, toc
 
 
 def render_list(lines, start, link):
@@ -332,7 +348,7 @@ CSS = """
 """
 
 PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
@@ -350,7 +366,7 @@ PAGE = """<!doctype html>
 {jsonld}{ads}</head><body{body_cls}>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
-<button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">{ic_menu}</button>
+<button id="menu" class="icon-btn menu-btn" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">{ic_menu}<span class="menu-label">All lessons</span></button>
 <a class="brand" href="{root}"><span class="logo" aria-hidden="true">AI</span><span><span class="name-long">AI Engineer </span>Roadmap</span></a>
 <nav class="topnav" aria-label="Sections"><a href="{root}">Lessons</a><a href="{root}#topics">Topics</a><a href="{root}#roadmap">Roadmap</a><a href="{root}play/">Play</a><a href="{root}quiz/">Quiz</a><a href="{root}learn/"{cur_learn}>Articles</a></nav>{parent}
 <span class="grow"></span>
@@ -389,6 +405,7 @@ def page(**kw) -> str:
     kw.setdefault("og_type", "article")
     kw.setdefault("extra_head", "")
     return PAGE.format(
+        lang=kw.get("lang", "en"),
         title=html.escape(kw["title"]), desc=html.escape(kw["desc"], quote=True), og_title=html.escape(kw["og_title"], quote=True),
         og_type=kw["og_type"],
         canonical=f'<link rel="canonical" href="{url}">' if url else "",
@@ -403,7 +420,7 @@ def page(**kw) -> str:
         ic_menu=ICON_MENU, ic_search=ICON_SEARCH, n_topics=NAV["count"], cur_learn=' aria-current="page"' if kw["path"] == "learn/" else "",
         sidebar=sidebar_html(kw["root"], kw.get("slug", ""), kw.get("phase", "")), slug=html.escape(kw.get("slug", "")),
         lessons=html.escape(",".join(kw.get("lessons", []))),
-        body_cls=' class="walkpage"' if kw.get("walk") else "",
+        body_cls=' class="drawer readpage"' if kw.get("walk") else ' class="drawer"',
         main_cls=" has-walk" if kw.get("walk") else "",
         walk_css=f'\n<link rel="stylesheet" href="{kw["root"]}assets/walk/walk.css?v={kw["version"]}">' if kw.get("walk") else "",
         walk_js="".join(f'\n<script src="{kw["root"]}assets/walk/{f}?v={kw["version"]}" defer{" data-scene3d=" + chr(34) + kw["root"] + "assets/walk/scene3d.js?v=" + kw["version"] + chr(34) if f == "walk.js" else ""}></script>' for f in ("iso.js", "walk.js"))
@@ -439,6 +456,38 @@ def sidebar_html(root: str, current_slug: str = "", current_phase: str = "") -> 
     return "".join(out)
 
 
+WHY = walk_build.why_lines()
+
+
+def glossary_terms() -> list:
+    """(name, pattern, meaning) from docs/glossary.md."""
+    out = []
+    for m in re.finditer(r"^\| \*\*(.+?)\*\*(.*?) \| (.+?) \|", (ROOT / "docs" / "glossary.md").read_text(encoding="utf-8"), re.M):
+        names = [m[1]] + re.findall(r"\(([^)]+)\)", m[2])
+        out.append((m[1], re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(n) + "s?" for n in names) + r")(?![\w-])", 0 if m[1].isupper() else re.I), seo.plain(m[3])))
+    return out
+
+
+TERMS = glossary_terms()
+
+
+def words_to_know(a) -> str:
+    """Up to five glossary words that this lesson uses most, closed by default."""
+    text = re.sub(r"<[^>]+>", " ", re.sub(r"<pre.*?</pre>", " ", a["body"], flags=re.S))
+    hits = []
+    for name, rx, meaning in TERMS:
+        if rx.search(a["title"]):
+            continue
+        n = len(rx.findall(text))
+        if n > 1:
+            hits.append((n, name, meaning))
+    hits = sorted(hits, key=lambda h: -h[0])[:5]
+    if len(hits) < 2:
+        return ""
+    return ('<details class="toc words"><summary>Words to know</summary><dl>' + "".join(f"<dt>{html.escape(n)}</dt><dd>{html.escape(m)}</dd>" for _, n, m in hits)
+            + '</dl><p><a href="../../glossary/">All words</a></p></details>')
+
+
 def home_more() -> str:
     """The lower part of the front page, in the HTML itself: the guides, every lesson by phase, and first questions."""
     cols = []
@@ -455,7 +504,7 @@ def home_more() -> str:
            ("In which order should I learn?", "Follow the phases: first search and RAG, then how language models work, then agents, frameworks and MCP, then production. Phase 0 is an optional warm-up."),
            ("Is it free?", "Yes. All lessons, labs, quizzes and the game are free and open source. You need an account only if you want to save your progress on more than one device.")]
     return ('<div id="home-static"><section class="hs-guides"><h2>Plan your way</h2><div>'
-            + "".join(f'<a href="{g["slug"]}/">{html.escape(g["nav"])}</a>' for g in build_guides.GUIDES) + '</div></section>'
+            + "".join(f'<a href="{g["slug"]}/">{html.escape(g["nav"])}</a>' for g in build_guides.GUIDES) + '<a href="hi/" hreflang="hi" lang="hi">AI हिंदी में सीखें</a></div></section>'
             f'<section><h2>All {len(every)} lessons</h2><div class="hs-all">{"".join(cols)}</div></section>'
             '<section class="hs-faq"><h2>Questions before you start</h2>' + "".join(f"<h3>{q}</h3><p>{a}</p>" for q, a in faq) + "</section></div>")
 
@@ -531,8 +580,9 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
 
     foot_text = (f'<p>{html.escape(seo.SITE_NAME)} is free and open source (MIT) by <a href="{seo.AUTHOR["url"]}" rel="noopener">{seo.AUTHOR["name"]}</a>. '
             f'<a href="{repo}/issues" rel="noopener">Report a mistake</a> · <a href="{repo}" rel="noopener">Source on GitHub</a>.</p>')
-    foot_for = lambda root: f'<nav class="foot-guides" aria-label="Guides">{build_guides.links(root)}</nav>{foot_text}'  # noqa: E731
+    foot_for = lambda root: f'<nav class="foot-guides" aria-label="Guides">{build_guides.links(root)}<a href="{root}hi/" hreflang="hi" lang="hi">AI हिंदी में</a></nav>{foot_text}'  # noqa: E731
 
+    walks = {}
     for pid, items in by_phase.items():
         phase = phase_label(pid, phases)
         for n, a in enumerate(items):
@@ -540,13 +590,20 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             hand = HAND.get(a["slug"])
             walk = walk_build.with_answer(hand, a["faq"], a["title"]) if hand else walk_build.auto(md_text, a["title"], seo.plain(a["one"]), a["lessons"][0], a["slug"], a["faq"])
             walk_html = walk_build.render(a["slug"], walk, a["title"])
+            walks[a["slug"]] = walk
             labs_here = [(k, m) for k, m in data["labs"]["meta"].items() if any(l["name"] in m["lessons"] for l in a["lessons"])]
-            cta = "".join(f'<a class="primary" href="../../#lab/{k}">Open the {html.escape(m["title"])}</a>' for k, m in labs_here)
+            cta = f'<a class="primary" href="#steps" data-open-walk>See it in {len(walk["steps"])} steps</a>'
+            cta += "".join(f'<a href="../../#lab/{k}">Open the {html.escape(m["title"])}</a>' for k, m in labs_here)
+            if a["slug"] in build_hindi.LESSONS:
+                cta += f'<a href="../../hi/{a["slug"]}/" hreflang="hi" lang="hi">हिंदी में पढ़ें</a>'
             cta += f'<a href="{repo}/blob/main/{a["rel"]}" rel="noopener">Read on GitHub</a>'
             toc = ""
             if len(a["toc"]) >= 4:
                 toc = ('<details class="toc"><summary>On this page</summary><ol>'
-                       + "".join(f'<li><a href="#{hid}">{text}</a></li>' for hid, text in a["toc"] if hid != "watch-it") + "</ol></details>")
+                       + "".join(f'<li><a href="#{hid}">{"In one picture" if hid == "watch-it" else text}</a></li>' for hid, text in a["toc"]) + "</ol></details>")
+            if a["slug"] in project_notes.NOTES_BY_LESSON and toc:
+                toc = toc.replace('<li><a href="#common-mistakes">', '<li><a href="#real-project">From a real project</a></li><li><a href="#common-mistakes">', 1)
+            words = words_to_know(a)
             prev_a, next_a = (items[n - 1] if n else None), (items[n + 1] if n + 1 < len(items) else None)
             pager = '<nav class="pager" aria-label="More lessons in this phase">'
             pager += (f'<a href="../{prev_a["slug"]}/"><span>Previous</span>{html.escape(prev_a["title"])}</a>' if prev_a else "<span></span>")
@@ -575,12 +632,25 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             body_html = a["body"]
             if answer:   # the 'In short' box already says this; drop the identical 'In one line' paragraph that follows
                 body_html = re.sub(r"<p><strong>In one line:</strong>.*?</p>", "", body_html, count=1, flags=re.S)
-            # the walk replaces the old looping animation in the article
-            body_html = re.sub(r'<h2 id="watch-it">.*?(?=<h2 |\Z)', "", body_html, count=1, flags=re.S)
-            body = (f"<div class='w-head'>{crumbs}<h1>{html.escape(a['title'])}</h1>{meta_line}</div>{answer}{walk_html}"
-                    f'<div class="full" id="full"><h2 id="full-lesson">The full lesson</h2>{figure}{cta and "<div class=cta>" + cta + "</div>"}{toc}'
-                    f"{body_html}{quiz_html}{related(a, items, n)}{pager}</div>")
-            body = body.replace("<div class='w-head'>", '<div class="w-head">').replace("<div class=cta>", '<div class="cta">')
+            # where the looping animation was: why we need it, and the infographic
+            why = WHY.get(a["slug"])
+            extra = (f'<h2 id="why">Why do we need it?</h2><dl class="why"><div><dt>Without it</dt><dd>{walk_build.rich(why[0])}</dd></div><div><dt>With it</dt><dd>{walk_build.rich(why[1])}</dd></div></dl>' if why else "")
+            extra += f'<h2 id="watch-it">In one picture</h2>{figure}' if figure else ""
+            body_html, hit = re.subn(r'<h2 id="watch-it">.*?(?=<h2 |\Z)', lambda m: extra, body_html, count=1, flags=re.S)
+            if not hit:
+                body_html = re.sub(r'(?=<h2 id="how-it-works")', lambda m: extra, body_html, count=1)
+            note = project_notes.NOTES_BY_LESSON.get(a["slug"])
+            if note:
+                name, paras, refs = note
+                box = (f'<section class="proj"><h2 id="real-project">From a real project</h2><p class="proj-name"><a href="https://github.com/techsaurabh-394/{name}" rel="noopener">{name}</a>, open source, by {seo.AUTHOR["name"]}</p>'
+                       + "".join(f"<p>{walk_build.rich(x)}</p>" for x in paras)
+                       + "<ul>" + "".join(f'<li><a href="{html.escape(u, quote=True)}" rel="noopener">{html.escape(t)}</a></li>' for t, u in refs) + "</ul></section>")
+                body_html, hit = re.subn(r'(?=<h2 id="common-mistakes")', lambda m: box, body_html, count=1)
+                if not hit:
+                    raise SystemExit(f"no place for the project box in {a['slug']}")
+            body = (f'<div class="lead">{crumbs}<h1>{html.escape(a["title"])}</h1>{meta_line}{answer}<div class="cta">{cta}</div>{toc}{words}</div>'
+                    f'<aside class="side3d" id="steps" aria-label="The lesson as a 3D picture">{walk_html}</aside>'
+                    f'<div class="full" id="full">{body_html}{quiz_html}{related(a, items, n)}{pager}</div>')
             path = f"learn/{a['slug']}/"
             title_t = SEARCH_TITLES.get(a["slug"]) or seo.page_title(a["title"])
             desc = seo.snippet(a["one"], "With a step-by-step picture, code and interview questions.")
@@ -591,7 +661,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             (target / "index.html").write_text(page(
                 title=title_t, og_title=title_t, desc=desc, path=path, root="../../", body=body, ld=ld, allow_ads=True, foot=foot_for("../../"), walk=True,
                 slug=a["slug"], lessons=[l["name"] for l in a["lessons"]],
-                extra_head=seo.head_meta(site, path, title_t, desc, "article", a["pub"], a["mod"], f"Phase {phase['n']}: {phase['name']}", img, f"{a['title']} infographic"), **common),
+                extra_head=seo.head_meta(site, path, title_t, desc, "article", a["pub"], a["mod"], f"Phase {phase['n']}: {phase['name']}", img, f"{a['title']} infographic") + (build_hindi.alternates(site, a["slug"]) if a["slug"] in build_hindi.LESSONS else ""), **common),
                 encoding="utf-8")
 
     # ---- one hub page per phase: a crawlable list with a short intro, linked from the index and from every lesson
@@ -653,7 +723,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
                         f'<ul class="lesson-list">{"".join(rows)}</ul>')
     intro = (f"<h1>All {len(articles)} AI engineering lessons</h1>"
              "<p>Every lesson in the AI Engineer Roadmap as a readable article: machine-learning basics, RAG, embeddings, LLM internals, agents, "
-             "MCP, production AI, fine-tuning and multimodal AI, from beginner to advanced. Each one links to its interactive, step-by-step animation.</p>"
+             "MCP, production AI, fine-tuning and multimodal AI, from beginner to advanced. Each one has a 3D picture beside the text that you can step through.</p>"
              '<div class="cta"><a class="primary" href="../">Open the interactive roadmap</a><a href="../quiz/">Test yourself with the quiz</a>'
              + ('<a href="../glossary/">Glossary</a>' if terms else "") + "</div>")
     ld_index = ([{"@context": "https://schema.org", "@type": "CollectionPage", "@id": f"{site}/learn/", "url": f"{site}/learn/", "name": "All AI engineering lessons",
@@ -677,6 +747,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         path="dashboard/", root="../", body=dash_body, og_type="website", foot=foot_for("../"),
         extra_head='<meta name="robots" content="noindex,follow">\n', **common), encoding="utf-8")
 
+    hindi = build_hindi.write(out, site, common, foot_for, ROOT, render, page, walks, {a["slug"]: a["title"] for v in by_phase.values() for a in v})
     guides = build_guides.write(out, site, common, foot_for, linker, ROOT, render, page)
 
     if site:
@@ -685,13 +756,16 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
         if gloss_path:
             urls.append((gloss_path, None, "0.7", "monthly"))
         urls += [(f"learn/{a['slug']}/", a["mod"], "0.7", "monthly") for a in articles]
-        urls += [(path, mod, "0.9", "monthly") for path, mod in guides]
+        urls += [(path, mod, "0.9", "monthly") for path, mod in guides] + [(path, mod, "0.8", "monthly") for path, mod, _ in hindi]
+        pics = {path: pic for path, _, pic in hindi if pic}
         today = datetime.date.today().isoformat()
         xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
         for u, last, prio, freq in urls:
             img = f"<image:image><image:loc>{html.escape(site)}/{seo.OG_IMAGE}</image:loc></image:image>" if u == "" else ""
             if u.startswith("learn/") and (out / u / f"{u.split('/')[1]}-infographic.jpg").exists():
                 img = f"<image:image><image:loc>{html.escape(site)}/{u}{u.split('/')[1]}-infographic.jpg</image:loc></image:image>"
+            if u in pics:
+                img = f"<image:image><image:loc>{html.escape(pics[u])}</image:loc></image:image>"
             xml.append(f"<url><loc>{html.escape(site)}/{u}</loc><lastmod>{last or today}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority>{img}</url>")
         xml.append("</urlset>")
         (out / "sitemap.xml").write_text("\n".join(xml) + "\n", encoding="utf-8")
@@ -703,6 +777,7 @@ def write(out: pathlib.Path, data: dict, version: str, favicon: str, theme_boot:
             phase = phase_label(pid, phases)
             sects.append((f"Phase {phase['n']}: {phase['name']}", [(x["title"], f"{site}/learn/{x['slug']}/", seo.trim(x["one"], 200)) for x in by_phase[pid]]))
         sects.insert(1, ("Guides", [(g["nav"], f"{site}/{g['slug']}/", g["title"]) for g in build_guides.GUIDES]))
+        sects.append(("Hindi (हिंदी)", [(x["title"], f"{site}/hi/{k}/", "Lesson in Hindi") for k, x in build_hindi.LESSONS.items()]))
         (out / "llms.txt").write_text(seo.llms_txt(site, summary, sects, [("Source code and demos", repo, "Runnable Python demos with tests, MIT license")]), encoding="utf-8")
         (out / "llms-full.txt").write_text(seo.llms_full(site, summary, articles), encoding="utf-8")
     return len(articles)
