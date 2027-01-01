@@ -57,7 +57,7 @@ __THEME_BOOT__
 </head><body class="walkpage home3">
 <a class="skip" href="#main">Skip to the content</a>
 <header class="topbar">
-<button id="menu" class="icon-btn only-narrow" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">__IC_MENU__</button>
+<button id="menu" class="icon-btn menu-btn" type="button" aria-label="Open the list of lessons" aria-expanded="false" aria-controls="sidebar">__IC_MENU__<span class="menu-label">All lessons</span></button>
 <a class="brand" href="#"><span class="logo" aria-hidden="true">AI</span><span><span class="name-long">AI Engineer </span>Roadmap</span></a>
 <nav class="topnav" aria-label="Sections"><a href="#" data-nav="lessons" aria-current="page">Lessons</a><a href="#topics" data-nav="topics">Topics</a><a href="#roadmap" data-nav="roadmap">Roadmap</a><a href="learn/">Articles</a><a href="play/">Play</a><a href="quiz/">Quiz</a></nav>
 <span class="grow"></span>

@@ -406,3 +406,26 @@ main, .wrap { max-width: 1200px; }
 @media (max-width: 640px) { .g-me > span:last-child { display: none; } .g-me { padding: 4px; } }
 .acct-dash { min-height: 78vh; align-content: start; }
 .foot-guides { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; } .foot-guides a { font-weight: 600; padding: 4px 0; }
+
+/* ================================================================== reading pages: full width, the lesson list opens on demand */
+.menu-label { display: none; }
+@media (min-width: 901px) {
+  :is(.drawer, .walkpage) .layout { grid-template-columns: minmax(0, 1fr); } :is(.drawer, .walkpage) #menu { display: inline-flex; flex: none; width: auto; gap: 8px; padding: 0 13px; } :is(.drawer, .walkpage) .menu-label { display: inline; font-weight: 650; font-size: 14.5px; white-space: nowrap; }
+  :is(.drawer, .walkpage) .sidebar { position: fixed; left: 0; top: 60px; z-index: 40; width: 330px; height: calc(100vh - 60px); transform: translateX(-105%); transition: transform .22s, visibility 0s .22s; visibility: hidden; box-shadow: var(--card-shadow-hi); } :is(.drawer, .walkpage).nav-open .sidebar { transform: none; visibility: visible; transition: transform .22s; }
+  :is(.drawer, .walkpage) .scrim:not([hidden]) { display: block; position: fixed; inset: 60px 0 0; z-index: 35; background: rgba(5, 8, 20, .4); }
+}
+.menu-btn { display: inline-flex; }
+@media (min-width: 901px) and (max-width: 1240px) { :is(.drawer, .walkpage) .menu-label { display: none; } }
+.drawer:not(.readpage) .page-col > main.article, .drawer:not(.readpage) .article-foot { max-width: 1240px; } .readpage .article-foot { max-width: 1760px; padding-inline: clamp(18px, 2.6vw, 48px); }
+.drawer:not(.readpage) main.article > :is(p, ul:not(.lesson-list), ol:not(.lesson-list), blockquote) { max-width: 46em; } .drawer:not(.readpage) main.article > p.answer-first { max-width: none; }
+@media (min-width: 1000px) { .drawer:not(.readpage) main.article > .lesson-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 36px; align-items: stretch; } .drawer:not(.readpage) main.article > .lesson-list li { margin: 0; } }
+.qa { border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); margin: -4px 0 20px; padding: 0 16px; } .qa summary { cursor: pointer; font-weight: 650; padding: 11px 0; color: var(--accent); } .article .qa > :last-child { margin-bottom: 14px; } .qa[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+@media (min-width: 1280px) { .drawer:not(.readpage) main.article:has(> details.toc) { padding-right: 372px; } .drawer:not(.readpage) main.article > details.toc { float: right; position: sticky; top: 84px; width: 300px; margin: 0 -332px 0 0; max-height: calc(100vh - 110px); overflow: auto; box-sizing: border-box; font-size: 15px; } }
+.article li > .qa { margin-top: 8px; }
+@media (min-width: 901px) and (max-width: 1420px) { :is(.drawer, .walkpage) .menu-label { display: none; } }
+@media (min-width: 901px) and (max-width: 1260px) { .topbar .name-long, .topbar .parent-pill, .topbar .parent-link { display: none; } .topbar .searchbox { min-width: 0; flex: 0 1 170px; } .topbar .topnav a { padding: 0 8px; } }
+.js main:not([data-slug=""]) .lead > .meta-line:not(:has(+ .art-actions)) { margin-bottom: 64px; }   /* the buttons arrive with the script; their place is kept */
+@media (min-width: 901px) and (max-width: 960px) { .topbar a.icon-btn[href*="github.com"] { display: none; } }
+html:lang(hi) { --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif; }
+html:lang(hi) :is(h1, h2, h3) { letter-spacing: -.01em; line-height: 1.3; } html:lang(hi) .article h1 { line-height: 1.25; } html:lang(hi) .article :is(p, li, dd) { line-height: 1.85; }
+.hi-list { padding: 0; } .hi-list li { list-style: none; }

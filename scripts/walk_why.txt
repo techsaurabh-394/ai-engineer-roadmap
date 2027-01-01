@@ -132,3 +132,15 @@ agent-to-agent-protocols-a2a | Two agents from two companies cannot understand e
 durable-agent-runs-and-idempotency | After a crash the program starts again, and the customer pays twice. | It continues where it stopped, and nothing is done twice.
 agent-budgets-and-loop-detection | An agent gets stuck at night and uses up the budget for the month. | It is stopped after a few steps, and tells you why.
 framework-vs-raw-code | You add a big library to a tiny task, or you write the same retry code by hand for the fifth time. | You know the point where a framework starts to save work, so you choose it for a reason.
+what-is-rag | The model has never seen your files, so it guesses, and the wrong answer sounds just as sure as a right one. | It reads the right page of your files first, answers from it, and can show you where the answer came from.
+embeddings | A search finds only the exact words you typed. "Holiday" does not find "vacation". | Texts with a similar meaning lie close together, so a search finds them even when the words differ.
+tokenization | A model cannot work with letters or words, and you cannot tell what a request will cost. | Text becomes numbers the model can use, and you can count what fits in and what you pay.
+chunking | The search returns a whole 300-page book, or half a sentence that means nothing alone. | Each piece holds one idea, so the search returns just the part that answers the question.
+cosine-similarity | You have two lists of numbers and no way to say whether the two texts mean the same. | One number tells you how alike two texts are, so you can sort results from best to worst.
+reranking | The best passage sits in place 8 of the search results, and the model never reads it. | A slower, more careful check moves the best passage to the top before the model reads.
+self-attention | Each word is read alone, so the model cannot tell what "it" points to in a sentence. | Each word looks at the other words and takes what it needs from them, so its meaning fits the sentence.
+temperature | The same setting is used for a tax answer and for a poem, and one of them comes out wrong. | You decide how much the model may vary: low for facts and code, higher for ideas.
+kv-cache | For every new word the model works through the whole text again, so long answers get slower and slower. | The work on earlier words is kept and used again, so each new word needs only a little work.
+what-is-an-ai-agent | The model can only talk. It tells you how to check the calendar, and you still do it yourself. | The model can use tools, look at the result and continue until the task is done.
+how-an-llm-works-end-to-end | The model is a black box, so you cannot explain a wrong answer or a slow one. | You know what happens between your question and each word of the answer, so you know where to look.
+ai-ml-deep-learning | The three words are mixed up, and you pick a heavy tool for a job that a simple rule can do. | You know which one is inside which, and you choose the simplest one that solves the problem.

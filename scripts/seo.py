@@ -104,7 +104,7 @@ def _git(args: list) -> str:
         return ""
 
 
-LESSONS_REWRITTEN = "2026-12-31"   # every lesson got its step-by-step part and infographic on this day; that text lives in scripts/, not in the lesson file
+LESSONS_REWRITTEN = "2027-01-01"   # every lesson got its step-by-step part and infographic on this day; that text lives in scripts/, not in the lesson file
 
 
 def file_dates(rel: str) -> tuple:

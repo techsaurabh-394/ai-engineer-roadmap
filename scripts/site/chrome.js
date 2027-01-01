@@ -94,6 +94,7 @@
       var q = $('#q');
       if (q && q.offsetParent !== null) q.focus(); else { openNav(); var q2 = $('#q2'); if (q2) q2.focus(); }
     });
+    var toc = $('.drawer:not(.readpage) main.article > details.toc'); if (toc && root.innerWidth >= 1280) toc.open = true;   // beside the text there is room for it
     var cur = $('.nav-list a[aria-current="page"]'), side = $('#sidebar');
     if (cur && side) side.scrollTop = Math.max(0, cur.offsetTop - side.clientHeight / 3);
   }
